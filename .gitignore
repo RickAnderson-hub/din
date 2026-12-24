@@ -8,3 +8,5 @@ build/
 .flatpak/
 .flatpak-builder/
 *.flatpak
+# packages, from tools/build-packages.sh
+dist/
