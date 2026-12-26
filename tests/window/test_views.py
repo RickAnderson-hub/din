@@ -136,3 +136,29 @@ def test_the_print_window(din):
     din.pause(0.4)
     dialog = din.window.get_visible_dialog()
     assert [o.event.title for occs in dialog.printout().days.values() for o in occs] == ["Lunch"]
+
+
+def test_a_hidden_agenda_leaves_a_narrow_window_narrow(din):
+    """It changes its layout only while it's shown, and its wide one pushed the other views
+    past the window's edge."""
+    window = din.window
+    din.add("Lunch", NOON)
+    window.stack.set_visible_child_name("agenda")
+    din.pause(0.4)
+    window.stack.set_visible_child_name("day")
+    before = window.get_width(), window.get_height()
+
+    def resize(width: int, height: int) -> None:
+        window.set_visible(False)  # a window shown again takes its default size
+        window.set_default_size(width, height)
+        window.present()
+        din.wait(lambda: window.get_width() == width)
+
+    resize(360, 740)
+    widths = {}
+    for mode in ("day", "agenda", "month"):
+        window.stack.set_visible_child_name(mode)
+        din.pause(0.4)
+        widths[mode] = window.toasts.get_width()
+    resize(*before)
+    assert widths == {"day": 360, "agenda": 360, "month": 360}

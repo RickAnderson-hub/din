@@ -595,9 +595,10 @@ template $DinWindow: Adw.ApplicationWindow {
                 vexpand: true;
 
                 child: Overlay views_overlay {
-                  // Each view only needs its own height (short windows).
+                  // Each view only needs its own size (short and narrow windows).
                   child: Adw.ViewStack stack {
                     vexpand: true;
+                    hhomogeneous: false;
                     vhomogeneous: false;
                   };
                 };
