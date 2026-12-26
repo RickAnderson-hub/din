@@ -155,3 +155,19 @@ def test_preferences_open_without_a_session_bus(monkeypatch):
     told = []
     calendars.when_gnome_settings_known(told.append)
     assert told == [False]
+
+
+def test_trying_out_looks_changes_the_icon_once(din, monkeypatch):
+    """GNOME loads all its icons anew each time."""
+    chosen = []
+    monkeypatch.setattr("din.desktop.set_icon", lambda look: chosen.append(look) or True)
+    config = din.app.config
+    for look in ("glow", "windows", "print"):
+        config["app-icon"] = look
+        din.pause(0.2)
+    assert chosen == []
+    din.wait(lambda: chosen)
+    config["app-icon"] = "glow"
+    config["app-icon"] = "night"
+    din.wait(lambda: len(chosen) > 1)
+    assert chosen == ["print", "night"]

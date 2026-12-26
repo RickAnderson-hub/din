@@ -81,6 +81,7 @@ def _add_donate_row(about: Adw.AboutDialog, parent: Gtk.Window) -> bool:
 
 
 SEND_S = 4  # how long quitting waits for the calendar servers
+ICON_WAIT_MS = 700  # for another look to be chosen
 
 
 class Application(Adw.Application):
@@ -156,6 +157,7 @@ class Application(Adw.Application):
         style.install()
         self.config = Config()
         self._icon = self.config["app-icon"]
+        self._icon_wait = 0
         desktop.install(self._icon)
         self.config.settings.connect("changed::app-icon", self._on_icon_changed)
         ical.set_display_zone(self.config["time-zone"] or None)  # before anything reads a time
@@ -236,6 +238,9 @@ class Application(Adw.Application):
             self.window.save_state()
             self.window.accounts.close()
         if hasattr(self, "reminders"):  # not if starting up failed
+            if self._icon_wait:
+                GLib.source_remove(self._icon_wait)
+                self._change_icon()
             self.reminders.save()
             self.wait_after = self.reminders.hand_over()
         Gio.Settings.sync()  # settings are written in the background; finish before quitting
@@ -382,6 +387,13 @@ class Application(Adw.Application):
         self.backend.run(self.backend.plan_save_task(finish(task, date.today())), written)
 
     def _on_icon_changed(self, *_args) -> None:
+        """Once the choice has settled: the desktop loads all its icons anew each time."""
+        if self._icon_wait:
+            GLib.source_remove(self._icon_wait)
+        self._icon_wait = GLib.timeout_add(ICON_WAIT_MS, self._change_icon)
+
+    def _change_icon(self) -> None:
+        self._icon_wait = 0
         look = self.config["app-icon"]
         if look == self._icon:
             return

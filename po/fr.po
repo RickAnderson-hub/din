@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Din\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 09:54-0500\n"
+"POT-Creation-Date: 2026-12-26 12:09-0500\n"
 "PO-Revision-Date: 2026-09-26 12:00-0400\n"
 "Last-Translator: Din contributors\n"
 "Language-Team: French\n"
@@ -22,205 +22,205 @@ msgstr "_Signaler un problème"
 msgid "_Donate to Taara"
 msgstr "_Faire un don à Taara"
 
-#: src/din/application.py:100
+#: src/din/application.py:101
 msgid "Look at the calendars for reminders, without opening a window"
 msgstr "Chercher les rappels dans les agendas, sans ouvrir de fenêtre"
 
-#: src/din/application.py:108
+#: src/din/application.py:109
 msgid "Add an event or a task in a small window"
 msgstr "Ajouter un évènement ou une tâche dans une petite fenêtre"
 
-#: src/din/application.py:198
+#: src/din/application.py:200
 msgid "Din was updated. Open it again to use the new version"
 msgstr "Din a été mis à jour. Rouvrez-le pour utiliser la nouvelle version"
 
-#: src/din/application.py:199
+#: src/din/application.py:201
 msgid "_Quit"
 msgstr "_Quitter"
 
-#: src/din/application.py:230
+#: src/din/application.py:232
 msgid "To Do"
 msgstr "À faire"
 
-#: src/din/application.py:231
+#: src/din/application.py:233
 msgid "Personal"
 msgstr "Personnel"
 
-#: src/din/application.py:393
+#: src/din/application.py:405
 msgid "Couldn’t change the icon in your list of apps"
 msgstr "Impossible de changer l’icône dans votre liste d’applications"
 
-#: src/din/application.py:413
+#: src/din/application.py:425
 msgid "translator-credits"
 msgstr "Contributeurs de Din"
 
-#: src/din/application.py:417
+#: src/din/application.py:429
 msgid "Icons"
 msgstr "Icônes"
 
-#: src/din/application.py:419
+#: src/din/application.py:431
 msgid "Donate to Taara"
 msgstr "Faire un don à Taara"
 
-#: src/din/application.py:477
+#: src/din/application.py:489
 msgid "Last used"
 msgstr "Dernier utilisé"
 
-#: src/din/application.py:482 src/din/application.py:515
-#: src/din/application.py:547 src/din/application.py:564
+#: src/din/application.py:494 src/din/application.py:527
+#: src/din/application.py:559 src/din/application.py:576
 #: src/din/widgets/editor.py:42 src/din/widgets/tasks.py:34
 #: src/din/widgets/templates.py:104
 msgid "None"
 msgstr "Aucun"
 
-#: src/din/application.py:483 src/din/application.py:484
+#: src/din/application.py:495 src/din/application.py:496
 #, python-brace-format
 msgid "1 day before, {time}"
 msgstr "1 jour avant, {time}"
 
-#: src/din/application.py:485
+#: src/din/application.py:497
 #, python-brace-format
 msgid "1 week before, {time}"
 msgstr "1 semaine avant, {time}"
 
-#: src/din/application.py:489
+#: src/din/application.py:501
 #, python-brace-format
 msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] "{n} minute"
 msgstr[1] "{n} minutes"
 
-#: src/din/application.py:490 src/din/application.py:498
-#: src/din/application.py:525 src/din/widgets/editor.py:48
+#: src/din/application.py:502 src/din/application.py:510
+#: src/din/application.py:537 src/din/widgets/editor.py:48
 #: src/din/widgets/freetimes.py:28
 msgid "1 hour"
 msgstr "1 heure"
 
-#: src/din/application.py:494
+#: src/din/application.py:506
 msgid "Last used view"
 msgstr "Dernière vue utilisée"
 
-#: src/din/application.py:495 src/din/widgets/print_dialog.py:27
+#: src/din/application.py:507 src/din/widgets/print_dialog.py:27
 #: src/din/widgets/timegrid.py:102 src/din/widgets/timegrid.py:185
 msgid "Day"
 msgstr "Jour"
 
-#: src/din/application.py:495 src/din/widgets/print_dialog.py:27
+#: src/din/application.py:507 src/din/widgets/print_dialog.py:27
 #: src/din/widgets/timegrid.py:102 src/din/widgets/timegrid.py:186
 msgid "Week"
 msgstr "Semaine"
 
-#: src/din/application.py:495 src/din/widgets/month.py:50
+#: src/din/application.py:507 src/din/widgets/month.py:50
 #: src/din/widgets/month.py:93 src/din/widgets/print_dialog.py:27
 msgid "Month"
 msgstr "Mois"
 
-#: src/din/application.py:495 src/din/widgets/agenda.py:335
+#: src/din/application.py:507 src/din/widgets/agenda.py:335
 #: src/din/widgets/print_dialog.py:20
 msgid "Agenda"
 msgstr "Agenda"
 
-#: src/din/application.py:503
+#: src/din/application.py:515
 msgid "GNOME shows these. Its notification settings have the switch."
 msgstr ""
 "GNOME les affiche. Le réglage se trouve dans ses paramètres de notifications."
 
-#: src/din/application.py:509
+#: src/din/application.py:521
 #, python-brace-format
 msgid "What’s on today, at {time}"
 msgstr "Le programme de la journée, à {time}"
 
-#: src/din/application.py:522 src/din/widgets/editor.py:45
+#: src/din/application.py:534 src/din/widgets/editor.py:45
 msgid "15 minutes"
 msgstr "15 minutes"
 
-#: src/din/application.py:523 src/din/widgets/editor.py:46
+#: src/din/application.py:535 src/din/widgets/editor.py:46
 #: src/din/widgets/freetimes.py:28
 msgid "30 minutes"
 msgstr "30 minutes"
 
-#: src/din/application.py:524 src/din/widgets/editor.py:47
+#: src/din/application.py:536 src/din/widgets/editor.py:47
 msgid "45 minutes"
 msgstr "45 minutes"
 
-#: src/din/application.py:526
+#: src/din/application.py:538
 msgid "90 minutes"
 msgstr "90 minutes"
 
-#: src/din/application.py:527 src/din/widgets/editor.py:50
+#: src/din/application.py:539 src/din/widgets/editor.py:50
 #: src/din/widgets/freetimes.py:28
 msgid "2 hours"
 msgstr "2 heures"
 
-#: src/din/application.py:534 src/din/application.py:553
-#: src/din/application.py:604
+#: src/din/application.py:546 src/din/application.py:565
+#: src/din/application.py:616
 msgid "From the region"
 msgstr "Selon la région"
 
-#: src/din/application.py:534
+#: src/din/application.py:546
 msgid "Sunday"
 msgstr "Dimanche"
 
-#: src/din/application.py:534
+#: src/din/application.py:546
 msgid "Monday"
 msgstr "Lundi"
 
-#: src/din/application.py:534
+#: src/din/application.py:546
 msgid "Saturday"
 msgstr "Samedi"
 
-#: src/din/application.py:536
+#: src/din/application.py:548
 msgid "7 days"
 msgstr "7 jours"
 
-#: src/din/application.py:536
+#: src/din/application.py:548
 msgid "4 days"
 msgstr "4 jours"
 
-#: src/din/application.py:536
+#: src/din/application.py:548
 msgid "3 days"
 msgstr "3 jours"
 
-#: src/din/application.py:553
+#: src/din/application.py:565
 msgid "12-hour"
 msgstr "12 heures"
 
-#: src/din/application.py:553
+#: src/din/application.py:565
 msgid "24-hour"
 msgstr "24 heures"
 
-#: src/din/application.py:560
+#: src/din/application.py:572
 #, python-brace-format
 msgid "This Computer’s ({zone})"
 msgstr "Celui de cet ordinateur ({zone})"
 
-#: src/din/application.py:584 src/din/ui/preferences.blp:183
+#: src/din/application.py:596 src/din/ui/preferences.blp:183
 msgid "Working Hours"
 msgstr "Heures de travail"
 
-#: src/din/application.py:604
+#: src/din/application.py:616
 msgid "Celsius (°C)"
 msgstr "Celsius (°C)"
 
-#: src/din/application.py:604
+#: src/din/application.py:616
 msgid "Fahrenheit (°F)"
 msgstr "Fahrenheit (°F)"
 
-#: src/din/application.py:627 src/din/config.py:88
+#: src/din/application.py:639 src/din/config.py:88
 #: src/din/widgets/eventpopover.py:100 src/din/widgets/minicalendar.py:38
 #: src/din/widgets/print_dialog.py:20
 msgid "Calendar"
 msgstr "Calendrier"
 
-#: src/din/application.py:631
+#: src/din/application.py:643
 msgid "First turn Din on in Settings → Search"
 msgstr "Activez d’abord Din dans Paramètres → Recherche"
 
-#: src/din/application.py:637
+#: src/din/application.py:649
 msgid "GNOME shows your reminders, so Din doesn’t have to keep running."
 msgstr "GNOME affiche vos rappels, Din n’a donc pas besoin de rester ouvert."
 
-#: src/din/application.py:639
+#: src/din/application.py:651
 msgid "For what GNOME doesn’t show, such as when to leave"
 msgstr "Pour ce que GNOME n’affiche pas, comme l’heure de partir"
 
@@ -264,7 +264,7 @@ msgstr "Impossible de rétablir la modification"
 msgid "Couldn’t undo the change"
 msgstr "Impossible d’annuler la modification"
 
-#: src/din/desktop.py:343
+#: src/din/desktop.py:344
 msgid "Din shows reminders while it’s closed"
 msgstr "Din affiche les rappels même quand il est fermé"
 
@@ -5246,11 +5246,11 @@ msgstr "_Arrêter"
 msgid "Loading calendars"
 msgstr "Chargement des agendas"
 
-#: src/din/ui/window.blp:680
+#: src/din/ui/window.blp:681
 msgid "Bottom bar"
 msgstr "Barre du bas"
 
-#: src/din/ui/window.blp:687
+#: src/din/ui/window.blp:688
 msgid "Bottom Bar Options"
 msgstr "Options de la barre du bas"
 
