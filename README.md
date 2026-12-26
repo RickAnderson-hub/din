@@ -204,7 +204,13 @@ Add cities under **World Clocks** in the sidebar to see their current time and h
 
 ## Updates
 
-**Check for Updates…** in the main menu asks github.com for the newest version, after saying so, and tells you what's new and how to get it. It never downloads or installs anything by itself, and sends nothing about you or your calendars. Turn on **Check for Updates Automatically** in **Preferences → Online Extras** to have Din look once a day (it's off until you do).
+**Check for Updates…** in the main menu asks github.com for the newest version, after saying so, and tells you what's new. Press **Download and Install** and Din does the rest: it downloads the file for your kind of Din from the release, checks it against the release's checksums, puts it in place and offers to restart. Nothing is downloaded or installed until you press it, and nothing about you or your calendars is sent.
+
+- **RPM and deb:** your system asks for your password, in its own window, because Din is installed for the whole computer. Din never sees the password. If you cancel, nothing changes.
+- **AppImage:** no password; the new file takes the old one's place, under the same name.
+- **Flatpak:** Din shows the steps instead, because a Flatpak can't install anything itself.
+
+Turn on **Check for Updates Automatically** in **Preferences → Online Extras** to have Din look once a day (it's off until you do).
 
 ## Accessibility
 
