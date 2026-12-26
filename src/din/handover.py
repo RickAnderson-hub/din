@@ -1,19 +1,22 @@
 # SPDX-FileCopyrightText: 2026 Nave Kuhar
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""`din --quick-add` while Din is already open: the open one is asked over D-Bus, before
-this one loads GTK and the rest of the app, which takes much longer than asking."""
+"""Starting Din while it's already open: the open one is asked over D-Bus, before this one
+loads GTK and the rest of the app, which takes much longer than asking. An open one from
+before an update makes way; otherwise it would only show its own window again."""
 
 from __future__ import annotations
 
 import os
 import sys
+import time
 
 from gi.repository import Gio, GLib
 
-from . import APP_ID
+from . import APP_ID, VERSION
 
 ANSWER_MS = 3000
+LEAVE_S = 10  # for an older Din to save everything and quit
 
 
 def _call(interface: str, method: str, args: GLib.Variant | None) -> GLib.Variant:
@@ -21,6 +24,28 @@ def _call(interface: str, method: str, args: GLib.Variant | None) -> GLib.Varian
     flags = Gio.DBusCallFlags.NO_AUTO_START
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
     return bus.call_sync(APP_ID, path, interface, method, args, None, flags, ANSWER_MS, None)
+
+
+def _number(version: str) -> tuple[int, ...]:
+    return tuple(int(part) if part.isdigit() else 0 for part in version.split("."))
+
+
+def replace_older() -> None:
+    """If the Din that's open is older than this one, ask it to quit, and wait until it has."""
+    actions = "org.gtk.Actions"
+    try:
+        if "version" in _call(actions, "List", None).unpack()[0]:  # since 2.1.1
+            _enabled, _type, state = _call(actions, "Describe", GLib.Variant("(s)", ("version",))).unpack()[0]
+            if _number(state[0]) >= _number(VERSION):
+                return
+        args = GLib.Variant("(sava{sv})", ("quit", [], {}))
+        _call("org.freedesktop.Application", "ActivateAction", args)
+        until = time.monotonic() + LEAVE_S
+        while time.monotonic() < until:
+            _call("org.freedesktop.DBus.Peer", "Ping", None)
+            time.sleep(0.05)
+    except GLib.Error:
+        pass  # none is open, or it has quit
 
 
 def quick_add() -> bool:

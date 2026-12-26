@@ -98,3 +98,57 @@ def test_without_a_screen_it_ends(tmp_path):
     )
     assert result.returncode == 1
     assert "no screen" in result.stderr and "Traceback" not in result.stderr
+
+
+# A Din that's open, from before an update or not: it quits when it's asked to.
+RUNNING = """
+import sys
+from gi.repository import Gio, GLib
+from din import APP_ID
+
+app = Gio.Application(application_id=APP_ID)
+app.connect("activate", lambda _a: (app.hold(), print("open", flush=True)))
+leave = Gio.SimpleAction.new("quit", None)
+leave.connect("activate", lambda *_a: GLib.timeout_add(300, app.quit))  # still saving
+app.add_action(leave)
+if sys.argv[1]:
+    app.add_action(Gio.SimpleAction.new_stateful("version", None, GLib.Variant("s", sys.argv[1])))
+GLib.timeout_add_seconds(20, app.quit)
+app.run([])
+"""
+
+REPLACE = f"""
+import subprocess, sys
+import din, din.handover
+din.handover.VERSION = "2.10.0"
+din.handover.replace_older()  # none is open
+for version in ("", "2.9.1", "2.10.0", "2.11.0"):
+    other = subprocess.Popen([sys.executable, "-c", {RUNNING!r}, version], stdout=subprocess.PIPE, text=True)
+    assert other.stdout.readline() == "open\\n"
+    din.handover.replace_older()
+    try:
+        other.wait(timeout=0.5)
+        print(version or "old", "made way")
+    except subprocess.TimeoutExpired:
+        print(version, "stays")
+        other.kill()
+        other.wait()
+"""
+
+
+@pytest.mark.skipif(not shutil.which("dbus-run-session"), reason="needs dbus-run-session")
+def test_an_older_din_makes_way(tmp_path):
+    result = subprocess.run(
+        ["dbus-run-session", "--", sys.executable, "-c", REPLACE],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env={
+            "PATH": "/usr/bin:/bin",
+            "PYTHONPATH": str(Path(din.__file__).parents[1]),
+            "XDG_RUNTIME_DIR": str(tmp_path),
+            "HOME": str(tmp_path),
+        },
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == ["old made way", "2.9.1 made way", "2.10.0 stays", "2.11.0 stays"]

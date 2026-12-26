@@ -32,6 +32,10 @@ def main() -> int:
 
         if quick_add():
             return 0
+    elif not any(arg.startswith("--") for arg in sys.argv[1:]):
+        from .handover import replace_older
+
+        replace_older()
     from .application import main as run
 
     return run()

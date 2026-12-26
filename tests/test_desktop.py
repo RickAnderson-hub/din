@@ -3,6 +3,8 @@
 
 """Din's launcher and start-at-login entry, run from its source and installed."""
 
+import time
+
 import pytest
 
 from din import desktop
@@ -14,6 +16,7 @@ def home(tmp_path, monkeypatch):
         monkeypatch.setattr(desktop, name, tmp_path / name)
     monkeypatch.setattr(desktop, "IN_FLATPAK", False)
     monkeypatch.setattr(desktop, "flatpak_installed", lambda: False)
+    monkeypatch.setattr(desktop, "PACKAGED", [])  # also with a package of Din on this computer
     monkeypatch.setattr(desktop.Gio.Subprocess, "new", lambda *_: None)
     return tmp_path
 
@@ -192,3 +195,31 @@ def test_an_old_launcher_without_an_icon_is_no_disaster(home, monkeypatch):
     monkeypatch.setattr(desktop, "COMMAND", "/usr/bin/taara-din")
     desktop.install()
     assert not desktop.LAUNCHER_PATH.exists()
+
+
+def test_it_notices_an_update(tmp_path, monkeypatch):
+    """The package's files are replaced while Din is open."""
+    installed = tmp_path / "__init__.py"
+    installed.write_text('VERSION = "1.0"')
+    monkeypatch.setattr(desktop, "__file__", str(tmp_path / "desktop.py"))
+    monkeypatch.setattr(desktop, "VERSION", "1.0")
+    monkeypatch.setattr(desktop, "IN_FLATPAK", False)
+    monkeypatch.setattr(desktop, "COMMAND", "/usr/bin/taara-din")
+    told = []
+    watch = desktop.watch_for_update(lambda: told.append(True))
+    context = desktop.GLib.MainContext.default()
+
+    def install(text):
+        (tmp_path / "new").write_text(text)
+        (tmp_path / "new").rename(installed)
+        until = time.monotonic() + 3
+        while not told and time.monotonic() < until:
+            context.iteration(False)
+            time.sleep(0.01)
+
+    install('VERSION = "1.0"')  # the same version again
+    assert not told
+    install('VERSION = "1.1"')
+    assert told == [True] and watch.is_cancelled()
+    monkeypatch.setattr(desktop, "COMMAND", "")  # from the source folder
+    assert desktop.watch_for_update(lambda: None) is None

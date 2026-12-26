@@ -14,13 +14,14 @@ import hashlib
 import os
 import shlex
 import sys
+from collections.abc import Callable
 from contextlib import suppress
 from importlib.resources import files
 from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-from . import APP_ID, APPIMAGE, COMMAND, PROFILE, waiting
+from . import APP_ID, APPIMAGE, COMMAND, PROFILE, VERSION, waiting
 
 DEVEL = PROFILE == "development"
 IN_FLATPAK = os.path.exists("/.flatpak-info")
@@ -49,12 +50,39 @@ AUTOSTART_PATH = _config_home() / "autostart" / f"{APP_ID}.desktop"
 # Lets GNOME Shell start Din for searches when it isn't running.
 DBUS_SERVICE_PATH = _data_home() / "dbus-1" / "services" / f"{APP_ID}.service"
 
+PACKAGED = [Path(d) / "applications" / f"{APP_ID}.desktop" for d in ("/usr/share", "/usr/local/share")]
+
 SIGNATURE = "<!-- Written by Din "
 # Icons written before Din signed them, up to 2.0.1.
 UNSIGNED = ("bd65478a0e205c20", "d7bc7c5d7b359a84", "7e5301f8488c5b90")
 
 
+FLATPAK_UPDATED = Path("/app/.updated")  # there once a newer version is installed
 QUICK_ADD_OPTION = "quick-add"
+
+
+def watch_for_update(then: Callable[[], None]) -> Gio.FileMonitor | None:
+    """Call then (once) if another version is installed while this one is open. Keep what
+    it returns. An AppImage or the source folder isn't watched."""
+    if IN_FLATPAK:
+        path = FLATPAK_UPDATED
+    elif COMMAND and not APPIMAGE:
+        path = Path(__file__).with_name("__init__.py")
+    else:
+        return None
+    monitor = Gio.File.new_for_path(str(path)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+
+    def changed(*_args) -> None:
+        try:
+            text = path.read_text()
+        except OSError:  # it's being replaced, or Din was removed
+            return
+        if IN_FLATPAK or ("VERSION = " in text and f'VERSION = "{VERSION}"' not in text):
+            monitor.cancel()
+            then()
+
+    monitor.connect("changed", changed)
+    return monitor
 
 
 def quick_add_command() -> str:
@@ -288,8 +316,7 @@ def flatpak_installed() -> bool:
 
 def _installed() -> bool:
     """Is Din installed on this computer, by a package or as a Flatpak?"""
-    packaged = [Path(d) / "applications" / f"{APP_ID}.desktop" for d in ("/usr/share", "/usr/local/share")]
-    return bool(COMMAND) or flatpak_installed() or bool(APPIMAGE and any(p.exists() for p in packaged))
+    return bool(COMMAND) or flatpak_installed() or bool(APPIMAGE and any(p.exists() for p in PACKAGED))
 
 
 def autostart_enabled(config) -> bool:

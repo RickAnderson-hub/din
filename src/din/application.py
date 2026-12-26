@@ -189,8 +189,14 @@ class Application(Adw.Application):
         self.window.connect("close-request", self._on_close_request)
         self.reminders.when_ready(self._ask_background)
         self._daily_check = DailyCheck(self)
+        self._update_watch = desktop.watch_for_update(self._on_updated)
         GLib.timeout_add_seconds(20, lambda: daily(self.backend, self.config) and False)
         GLib.timeout_add_seconds(1800, lambda: daily(self.backend, self.config) or True)
+
+    def _on_updated(self) -> None:
+        if self.window and not self.window.quick_only:  # quick add closes by itself
+            text = _("Din was updated. Open it again to use the new version")
+            self.window.toast(text, again=self._quit, button=_("_Quit"))
 
     def _quick_add(self) -> None:
         """Quick add in a window of its own (`din --quick-add`, or the launcher's menu).
@@ -291,6 +297,8 @@ class Application(Adw.Application):
             action.connect("activate", lambda _a, _p, h=handler: h())
             self.add_action(action)
 
+        # A newer Din that's started asks for it, to take this one's place (handover.py).
+        self.add_action(Gio.SimpleAction.new_stateful("version", None, GLib.Variant("s", VERSION)))
         show_date = Gio.SimpleAction.new("show-date", GLib.VariantType.new("s"))
         show_date.connect("activate", self._on_show_date)
         self.add_action(show_date)
