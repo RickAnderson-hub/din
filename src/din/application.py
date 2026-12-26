@@ -113,6 +113,7 @@ class Application(Adw.Application):
         self._start_hidden = False
         self._start_quick_add = False
         self.wait_after = False  # become the reminder helper once this has quit
+        self.restart_after = False  # become Din again, after an update
         self.search_provider = SearchProvider(self)
 
     # -- lifecycle ---------------------------------------------------------------
@@ -197,6 +198,9 @@ class Application(Adw.Application):
 
     def _on_updated(self) -> None:
         if self.window and not self.window.quick_only:  # quick add closes by itself
+            dialog = self.window.get_visible_dialog()
+            if isinstance(dialog, UpdatesDialog) and dialog.updating:
+                return  # it says so
             text = _("Din was updated. Open it again to use the new version")
             self.window.toast(text, again=self._quit, button=_("_Quit"))
 
@@ -256,6 +260,10 @@ class Application(Adw.Application):
 
     def _quit(self) -> None:
         self._when_written(self.quit)
+
+    def restart(self) -> None:
+        self.restart_after = True
+        self._quit()
 
     def _when_written(self, then: Callable[[], None]) -> None:
         """Quit only once every change is in its calendar, and in the undo history. A
@@ -681,6 +689,8 @@ class Application(Adw.Application):
 def main() -> int:
     app = Application()
     status = app.run(sys.argv)
+    if app.restart_after:
+        waiting.restart()
     if app.wait_after:
         waiting.become(waiting.OPTION)
     return status

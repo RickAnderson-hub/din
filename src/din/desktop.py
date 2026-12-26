@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shlex
 import sys
 from collections.abc import Callable
 from contextlib import suppress
 from importlib.resources import files
 from pathlib import Path
+from shutil import which
 
 from gi.repository import Gio, GLib
 
@@ -103,6 +105,40 @@ def _in_quotes(path: str) -> str:
     for sign in '\\"`$':
         path = path.replace(sign, "\\" + sign)
     return '"' + path.replace("\\", "\\\\") + '"'
+
+
+UPDATER = f"/usr/libexec/{Path(COMMAND).name}-update"  # of the RPM and the deb (data/update.in)
+PACKAGE_KIND = Path("/usr/lib/taara-din/package")  # says which of the two it is
+
+
+def installed_as() -> str:
+    """How this Din was installed: "flatpak", "appimage", "rpm", "deb", or "" (from its
+    source, or by a distribution)."""
+    if IN_FLATPAK:
+        return "flatpak"
+    if APPIMAGE:
+        return "appimage"
+    with suppress(OSError):
+        if COMMAND and (kind := PACKAGE_KIND.read_text().strip()) in ("rpm", "deb"):
+            return kind
+    return ""
+
+
+def can_update_itself() -> bool:
+    kind = installed_as()
+    if kind == "appimage":  # not one that was unpacked
+        return Path(APPIMAGE).name != "AppRun" and os.access(Path(APPIMAGE).parent, os.W_OK)
+    if kind in ("rpm", "deb"):  # an image-based system (Silverblue) has its own way
+        return os.path.exists(UPDATER) and bool(which("pkexec")) and not os.path.exists("/run/ostree-booted")
+    return False
+
+
+def version_on_disk() -> str:
+    """Of the installed Din, which may be newer than this one."""
+    found = re.search(
+        r'^VERSION = "(.+)"$', Path(__file__).with_name("__init__.py").read_text(), re.MULTILINE
+    )
+    return found[1] if found else ""
 
 
 def _desktop_entry(background: bool) -> str:

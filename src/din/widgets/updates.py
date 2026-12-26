@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Check for Updates, as in Taara's Raag: one dialog that asks before it connects, looks
-once, and says what it found and how to get it. It never downloads or installs anything.
-Once a day it can look by itself, if that's turned on (it's off until then)."""
+once, and says what it found. Download and Install puts the new version in place
+(updating.py); a Din that can't do that says how to get it. Once a day it can look by
+itself, if that's turned on (it's off until then)."""
 
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ from collections.abc import Callable
 
 from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
-from .. import VERSION, desktop, online
+from .. import VERSION, desktop, online, updating
 from ..i18n import _
 from ..model import updates
 from ..model.dates import date_format
@@ -27,7 +28,7 @@ def look(config, done: Callable[[Update | None], None], cancellable=None) -> Non
     """Ask GitHub, once, for the latest release. done gets None if that didn't work."""
 
     def answered(answer) -> None:
-        update = updates.read_release(answer, VERSION)
+        update = updates.read_release(answer, VERSION, desktop.installed_as())
         if update is not None:
             config["updates-checked"] = int(time.time())
         done(update)
@@ -121,12 +122,38 @@ def _column(*children: Gtk.Widget, spacing: int = 12) -> Gtk.Box:
     return box
 
 
+class _Step(Gtk.Box):
+    """One thing an update does: done, being done, or still to come."""
+
+    def __init__(self, name: str):
+        super().__init__(spacing=12)
+        self._name = name
+        self._state = Gtk.Stack()
+        self._state.add_named(_icon("object-select-symbolic", "update-new"), "done")
+        self._state.add_named(Adw.Spinner(), "now")
+        self._state.add_named(Gtk.Box(), "later")
+        self._label = _words(name)
+        self.append(self._state)
+        self.append(self._label)
+
+    def show_state(self, away: int) -> None:
+        """away: how many steps after the one being done; negative if it's done."""
+        state = "now" if away == 0 else "done" if away < 0 else "later"
+        if state == self._state.get_visible_child_name() and self._label.get_mapped():
+            return
+        self._state.set_visible_child_name(state)
+        (self._label.add_css_class if away > 0 else self._label.remove_css_class)("dimmed")
+        if away == 0:
+            self.announce(self._name, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+
+
 class UpdatesDialog(Adw.Dialog):
     __gtype_name__ = "DinUpdatesDialog"
 
     def __init__(self, config):
         super().__init__(title=_("Check for Updates"), content_width=WIDTH)
         self._config = config
+        self.updating: updating.Updating | None = None
         self._cancellable = Gio.Cancellable()
         self.connect("closed", lambda _d: self._cancellable.cancel())
         self._toasts = Adw.ToastOverlay()
@@ -153,7 +180,7 @@ class UpdatesDialog(Adw.Dialog):
             ),
             _line(
                 _icon("folder-download-symbolic", "update-point"),
-                _("If there’s a new version, Din tells you how to get it. Nothing downloads by itself."),
+                _("If there’s a new version, Din tells you what’s new. Nothing downloads by itself."),
             ),
         )
         always = Gtk.CheckButton(label=_("Check _automatically once a day"), use_underline=True)
@@ -187,6 +214,8 @@ class UpdatesDialog(Adw.Dialog):
             return
         if update is None:
             self._failed()
+        elif update.version == updating.installed:
+            self._ready(update)
         elif update.newer:
             self._config["update-told"] = update.version
             self._newer(update)
@@ -233,7 +262,7 @@ class UpdatesDialog(Adw.Dialog):
         if update.released:
             day = update.released.strftime(date_format("%B %-d, %Y"))
             about.append(_("Released {date}").format(date=day))
-        if update.size and desktop.IN_FLATPAK:  # the Flatpak's
+        if update.size:
             about.append(GLib.format_size(update.size))
         body = []
         if update.new:
@@ -244,7 +273,14 @@ class UpdatesDialog(Adw.Dialog):
                     spacing=8,
                 )
             )
-        if update.file and desktop.IN_FLATPAK:
+        itself = updating.possible(update)
+        if itself:
+            if desktop.installed_as() != "appimage":
+                body.append(self._about_password())
+            body.append(
+                _words(_("Din checks the download against the release’s checksums before installing."))
+            )
+        elif update.file and desktop.IN_FLATPAK:
             command = desktop.flatpak_install_command(update.file)
             steps = [
                 _("Download {file} from the release page").format(file=update.file),
@@ -268,7 +304,98 @@ class UpdatesDialog(Adw.Dialog):
             body,
             [
                 self._button(_("_Later"), self.close),
-                self._button(_("Open _Release Page"), open_page, main=True),
+                self._button(_("Download and _Install"), lambda: self._update(update), main=True)
+                if itself
+                else self._button(_("Open _Release Page"), open_page, main=True),
+            ],
+        )
+
+    def _about_password(self) -> Gtk.Box:
+        """Said before the system's password window opens, so it's no surprise."""
+        return _column(
+            _heading(_("Why You’ll Be Asked for Your Password"), "heading"),
+            _line(
+                _icon("din-computer-symbolic", "update-point"),
+                _("Din is installed for the whole computer, and your system protects those files."),
+            ),
+            _line(
+                _icon("channel-secure-symbolic", "update-point"),
+                _("Your system asks, in its own window. Din never sees your password."),
+            ),
+            _line(
+                _icon("object-select-symbolic", "update-point"),
+                _("It’s only used to install this version of Din. If you cancel, nothing changes."),
+            ),
+        )
+
+    def _update(self, update: Update) -> None:
+        """Download and Install, as far as it has come."""
+        bar = Gtk.ProgressBar()
+        bar.update_property([Gtk.AccessibleProperty.LABEL], [_("Downloading")])
+        installing = _("Installing")
+        if desktop.installed_as() != "appimage":
+            installing = _("Installing, once you’ve given your system your password")
+        rows = {
+            "download": _Step(_("Downloading")),
+            "check": _Step(_("Checking the download")),
+            "install": _Step(installing),
+        }
+
+        def step(stage: str, part: float) -> None:
+            bar.set_fraction(min(part, 1.0))
+            order = list(rows)
+            for i, row in enumerate(rows.values()):
+                row.show_state(i - order.index(stage))
+            cancel.set_sensitive(stage != "install")
+
+        def stop() -> None:
+            if self.updating.stop():
+                window = self.get_root()
+                self.force_close()
+                window.toast(_("Update stopped. Nothing was changed"))
+
+        def done(error: str | None) -> None:
+            self.set_can_close(True)
+            if error:
+                self.updating = None
+                self._not_updated(update, error)
+            else:
+                self._ready(update)
+
+        cancel = self._button(_("_Cancel"), stop)
+        self._show(
+            "folder-download-symbolic",
+            _("Updating to Din {version}").format(version=update.version),
+            _("From github.com"),
+            [bar, _column(*rows.values())],
+            [cancel],
+            closable=False,
+        )
+        self.set_can_close(False)
+        self.updating = updating.Updating(update, step, done)
+        self.updating.start()
+
+    def _ready(self, update: Update) -> None:
+        self._show(
+            "object-select-symbolic",
+            _("Din {version} Is Installed").format(version=update.version),
+            _("Your calendars and settings stay as they are."),
+            [_words(_("Restart Din to use the new version."))],
+            [
+                self._button(_("Restart _Later"), self.close),
+                self._button(_("_Restart Din"), lambda: Gio.Application.get_default().restart(), main=True),
+            ],
+        )
+
+    def _not_updated(self, update: Update, why: str) -> None:
+        self._show(
+            "dialog-warning-symbolic",
+            _("Couldn’t Update Din"),
+            _("You still have {version}").format(version=VERSION),
+            [_words(why), _words(_("You can also get it from the release page."))],
+            [
+                self._button(_("Open _Release Page"), lambda: open_uri(update.page, self.get_root())),
+                self._button(_("_Try Again"), lambda: self._update(update), main=True),
             ],
         )
 
@@ -305,7 +432,13 @@ class UpdatesDialog(Adw.Dialog):
         return button
 
     def _show(
-        self, icon: str, title: str, about: str, body: list[Gtk.Widget], buttons: list[Gtk.Button]
+        self,
+        icon: str,
+        title: str,
+        about: str,
+        body: list[Gtk.Widget],
+        buttons: list[Gtk.Button],
+        closable: bool = True,
     ) -> None:
         tile = _icon(icon, "update-tile")
         tile.set_valign(Gtk.Align.CENTER)
@@ -323,7 +456,7 @@ class UpdatesDialog(Adw.Dialog):
         for button in buttons:
             foot.append(button)
         view = Adw.ToolbarView(content=scroller)
-        bar = Adw.HeaderBar()
+        bar = Adw.HeaderBar(show_start_title_buttons=closable, show_end_title_buttons=closable)
         view.add_top_bar(bar)
         view.add_bottom_bar(foot)
         self._toasts.set_child(view)

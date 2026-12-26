@@ -17,3 +17,8 @@ option('vendordir',
   value: '',
   description: 'a folder with the Python packages Din needs, for packages that bring their own',
 )
+option('updater',
+  type: 'boolean',
+  value: false,
+  description: 'for the RPM and deb of Din\'s own releases: Check for Updates can install a new version',
+)

@@ -223,3 +223,60 @@ def test_it_notices_an_update(tmp_path, monkeypatch):
     assert told == [True] and watch.is_cancelled()
     monkeypatch.setattr(desktop, "COMMAND", "")  # from the source folder
     assert desktop.watch_for_update(lambda: None) is None
+
+
+@pytest.fixture
+def installed(tmp_path, monkeypatch):
+    """As a package puts Din on the computer."""
+    kind, updater = tmp_path / "package", tmp_path / "din-update"
+    updater.touch()
+    monkeypatch.setattr(desktop, "IN_FLATPAK", False)
+    monkeypatch.setattr(desktop, "APPIMAGE", "")
+    monkeypatch.setattr(desktop, "COMMAND", "/usr/bin/taara-din")
+    monkeypatch.setattr(desktop, "PACKAGE_KIND", kind)
+    monkeypatch.setattr(desktop, "UPDATER", str(updater))
+    monkeypatch.setattr(desktop, "which", lambda _name: "/usr/bin/pkexec")
+    exists = desktop.os.path.exists
+    monkeypatch.setattr(desktop.os.path, "exists", lambda p: p != "/run/ostree-booted" and exists(p))
+    return kind
+
+
+@pytest.mark.parametrize("kind", ["rpm", "deb"])
+def test_a_package_can_update_itself(installed, monkeypatch, kind):
+    installed.write_text(f"{kind}\n")
+    assert desktop.installed_as() == kind and desktop.can_update_itself()
+    monkeypatch.setattr(desktop, "which", lambda _name: None)  # nothing to ask for the password with
+    assert not desktop.can_update_itself()
+
+
+def test_an_image_based_system_updates_din_itself(installed, monkeypatch):
+    installed.write_text("rpm")
+    monkeypatch.setattr(desktop.os.path, "exists", lambda _p: True)
+    assert not desktop.can_update_itself()
+
+
+@pytest.mark.parametrize("text", [None, "", "snap"])
+def test_a_distributions_din_does_not_update_itself(installed, text):
+    if text is not None:
+        installed.write_text(text)
+    assert desktop.installed_as() == "" and not desktop.can_update_itself()
+
+
+def test_an_appimage_can_update_itself_where_it_may_write(installed, tmp_path, monkeypatch):
+    monkeypatch.setattr(desktop, "APPIMAGE", str(tmp_path / "Din.AppImage"))
+    assert desktop.installed_as() == "appimage" and desktop.can_update_itself()
+    monkeypatch.setattr(desktop, "APPIMAGE", str(tmp_path / "AppRun"))  # unpacked
+    assert not desktop.can_update_itself()
+    monkeypatch.setattr(desktop, "APPIMAGE", "/proc/Din.AppImage")
+    assert not desktop.can_update_itself()
+
+
+def test_a_flatpak_does_not_update_itself(installed, monkeypatch):
+    monkeypatch.setattr(desktop, "IN_FLATPAK", True)
+    assert desktop.installed_as() == "flatpak" and not desktop.can_update_itself()
+
+
+def test_the_version_on_disk():
+    from din import VERSION
+
+    assert desktop.version_on_disk() == VERSION

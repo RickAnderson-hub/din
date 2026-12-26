@@ -120,8 +120,9 @@
   <releases>
     <release version="2.1.1" date="2026-12-26">
       <description>
-        <p>Updating Din is smoother, and narrow windows show everything.</p>
+        <p>Din updates itself now, and narrow windows show everything.</p>
         <ul>
+          <li>Din updates itself: choose Check for Updates in the main menu, then Download and Install. The RPM and deb ask for your password, in your system’s own window, and Din says why first. The AppImage doesn’t need one, and the Flatpak shows you the steps.</li>
           <li>If Din is open while it’s being updated, it tells you, with a button to quit, so that the new version opens next. An AppImage of a newer Din takes the place of an older one that’s open.</li>
           <li>In a narrow window, no view runs past the edge anymore once the agenda has been open.</li>
           <li>Trying out app icons is easier on the desktop: it loads its icons again once, when you’ve chosen.</li>

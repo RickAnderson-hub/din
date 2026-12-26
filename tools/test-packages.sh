@@ -46,6 +46,8 @@ add "$pkg"; echo "  ok   installs"
 grep -iE "warn|error|fail" /tmp/log | grep -viE "liberror|debconf|apt-utils|policy-rc|invoke-rc" | head -5
 export LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1
 again; echo "  ok   installs again over itself"
+new() { /usr/libexec/taara-din-update "$pkg" "$1" >/dev/null 2>&1; echo $?; }  # Check for Updates
+[ "$(new "$(sha256sum "$pkg" | cut -d" " -f1)") $(new 0)" = "4 3" ] && echo "  ok   updates only to a newer Din, and the right file" || { echo "  FAIL its updater"; failed=1; }
 python3 /aux/try-inside.py files || failed=1
 add $extra
 START=taara-din PYTHON=python3'"$session"'

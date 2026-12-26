@@ -26,6 +26,7 @@ src/din/notify.py
 src/din/reminders.py
 src/din/resources.py
 src/din/search_provider.py
+src/din/updating.py
 src/din/weather.py
 src/din/widgets/__init__.py
 src/din/widgets/agenda.py

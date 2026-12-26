@@ -16,6 +16,7 @@ import os
 import subprocess
 import sys
 import time
+from contextlib import suppress
 from datetime import datetime, timedelta
 
 from gi.repository import Gio, GLib
@@ -55,6 +56,22 @@ def become(option: str) -> None:
             os.execv(args[0], args)  # noqa: S606
     except OSError as e:
         print(f"Din: couldn’t wait for reminders: {e}", file=sys.stderr)
+
+
+def restart() -> None:
+    """Turn this process into Din as it's installed now, after an update."""
+    args = command("")[:-1]
+    sys.stdout.flush()
+    sys.stderr.flush()
+    if APPIMAGE:  # the old one's files are let go of
+        for fd in os.listdir("/proc/self/fd"):
+            if int(fd) > 2:
+                with suppress(OSError):
+                    os.close(int(fd))
+    try:
+        os.execv(args[0], args)  # noqa: S606 (Din itself, as it was started)
+    except OSError as e:
+        print(f"Din: couldn’t start again: {e}", file=sys.stderr)
 
 
 class Alarm:

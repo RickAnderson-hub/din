@@ -7,7 +7,16 @@ from datetime import date
 
 import pytest
 
-from din.model.updates import RELEASES_PAGE, due, highlights, parse_version, read_release
+from din.model.updates import (
+    FILES,
+    RELEASES_PAGE,
+    REPO,
+    checksum,
+    due,
+    highlights,
+    parse_version,
+    read_release,
+)
 
 
 def release(**changes):
@@ -28,6 +37,30 @@ def test_a_newer_release():
     assert u.new == ["Faster search", "A new thing"]
     assert (u.file, u.size) == ("din-1.10.0.flatpak", 9_000_000)
     assert u.page.endswith("/tag/v1.10.0")
+
+
+@pytest.mark.parametrize("kind", FILES)
+def test_the_file_for_how_din_is_installed(kind):
+    """Its address is made here: one in the answer could be anywhere."""
+    name = FILES[kind].format("1.10.0")
+    elsewhere = "https://evil.example/"
+    assets = [{"name": n.format("1.10.0"), "size": 5, "url": elsewhere} for n in FILES.values()]
+    u = read_release(release(assets=[*assets, {"name": "SHA256SUMS"}]), "1.9.2", kind)
+    folder = f"{REPO}releases/download/v1.10.0/"
+    assert (u.file, u.url, u.sums) == (name, folder + name, folder + "SHA256SUMS")
+
+
+def test_no_file_for_a_din_from_elsewhere():
+    u = read_release(release(), "1.9.2", "")
+    assert u.newer and u.file is None and u.url is None and u.sums is None
+
+
+def test_a_files_checksum():
+    a, b = "a" * 64, "b" * 64
+    assert checksum(f"{a}  din.rpm\n{b} *din.deb\n", "din.deb") == b
+    assert checksum(f"{a}  dinxrpm\n", "din.rpm") is None  # the dot is a dot
+    assert checksum(f"{a}  din.rpm\n{b}  din.rpm\n", "din.rpm") is None  # which one?
+    assert checksum(f"{a[:-1]}  din.rpm\n<html>", "din.rpm") is None
 
 
 @pytest.mark.parametrize("current", ["1.10.0", "1.10", "1.11.0", "2.0.0"])

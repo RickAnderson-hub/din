@@ -35,6 +35,8 @@ Requires(preun): findutils
 # Any desktop's own will do: on KDE, nothing of GNOME comes along.
 Recommends:     (xdg-desktop-portal-gtk or xdg-desktop-portal-gnome or xdg-desktop-portal-kde)
 Recommends:     (gnome-keyring or kf6-kwallet)
+# Check for Updates installs a new version with it.
+Recommends:     polkit
 # Its name up to 2.0.1. (Debian's din is a synthesizer: hence the new one.)
 Obsoletes:      din < 2.1
 

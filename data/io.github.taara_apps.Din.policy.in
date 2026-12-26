@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Nave Kuhar -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Taara</vendor>
+  <vendor_url>https://taara-apps.github.io/din/</vendor_url>
+  <icon_name>@APP_ID@</icon_name>
+  <action id="@APP_ID@.update">
+    <description>Install a new version of Din</description>
+    <description xml:lang="fr">Installer une nouvelle version de Din</description>
+    <message>Din is ready to install its new version. It’s installed for the whole computer, so your password is needed</message>
+    <message xml:lang="fr">Din est prêt à installer sa nouvelle version. Il est installé pour tout l’ordinateur : votre mot de passe est donc nécessaire</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@UPDATER@</annotate>
+  </action>
+</policyconfig>

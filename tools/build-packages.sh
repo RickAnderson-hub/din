@@ -28,7 +28,7 @@ F
     podman run --rm --memory=3g --security-opt label=disable -v "$work:/work" -v "$PWD/dist:/dist" \
         -e VERSION="$VERSION" -e DATE="$DATE" -e FULL="$FULL" din-packages bash -euo pipefail -c '
 mkdir /src && tar -xf /work/source.tar -C /src && cd /src
-meson setup /build --prefix=/usr -Dvendordir=/usr/lib/taara-din >/tmp/log || { tail -30 /tmp/log; exit 1; }
+meson setup /build --prefix=/usr -Dvendordir=/usr/lib/taara-din -Dupdater=true >/tmp/log || { tail -30 /tmp/log; exit 1; }
 meson compile -C /build >/tmp/log || { tail -30 /tmp/log; exit 1; }
 meson test -C /build --no-rebuild --print-errorlogs | grep -E "OK|FAIL|Fail:|error"
 DESTDIR=/tree meson install -C /build --no-rebuild >/tmp/log || { tail -30 /tmp/log; exit 1; }
@@ -36,8 +36,9 @@ rm -f /tree/usr/share/glib-2.0/schemas/gschemas.compiled /tree/usr/share/applica
 find /tree -name icon-theme.cache -delete
 python3 build-aux/packages/vendor.py build-aux/flatpak/io.github.taara_apps.Din.json /tree/usr/lib/taara-din
 find /tree -name __pycache__ -prune -exec rm -rf {} +
+echo rpm >/tree/usr/lib/taara-din/package
 install -Dm644 LICENSE /tree/usr/share/licenses/taara-din/LICENSE
-find /tree -type d -exec chmod 755 {} +; find /tree -type f ! -path "*/bin/*" -exec chmod 644 {} +
+find /tree -type d -exec chmod 755 {} +; find /tree -type f ! -path "*/bin/*" ! -path "/tree/usr/libexec/*" -exec chmod 644 {} +
 
 ( cd /tree; echo "%dir /usr/share/taara-din"; echo "%dir /usr/lib/taara-din"; echo "%license /usr/share/licenses/taara-din"
   find usr/share/taara-din/* usr/lib/taara-din/* -maxdepth 0 -printf "/%p\n"
@@ -47,6 +48,7 @@ rpmbuild -bb --quiet --define "din_version $VERSION${DATE:+^$DATE}" --define "di
   --define "_rpmdir /tmp/rpm" build-aux/packages/taara-din.spec 2>/tmp/log || { tail -30 /tmp/log; exit 1; }
 cp /tmp/rpm/*/*.rpm "/dist/taara-din-$FULL-x86_64.rpm"
 
+echo deb >/tree/usr/lib/taara-din/package
 mkdir -p /tree/usr/share/doc/taara-din /tree/DEBIAN
 mv /tree/usr/share/licenses/taara-din/LICENSE /tree/usr/share/doc/taara-din/copyright; rm -r /tree/usr/share/licenses
 install -Dm755 build-aux/packages/taara-din.rtupdate /tree/usr/share/python3/runtime.d/taara-din.rtupdate

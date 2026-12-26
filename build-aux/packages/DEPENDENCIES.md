@@ -27,7 +27,8 @@ same checksums (`vendor.py`), with their licences next to them (or in
 `/usr/share/taara-din/licenses`, for one that leaves it out). Only Din sees them. lxml and
 PyYAML come from the system because their builds fit a single Python version.
 
-Asked for politely (installed by default; Din copes without them): a desktop portal and
+Asked for politely (installed by default; Din copes without them): `polkit` (`pkexec` in the deb),
+for the password when Din installs its own update, a desktop portal and
 a keyring. The ones a desktop already has are enough.
 
 On KDE, the deb leaves out `evolution-data-server`: Debian's and Ubuntu's asks for GNOME

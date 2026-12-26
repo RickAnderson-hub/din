@@ -1,14 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Nave Kuhar
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Small web requests (place search, opening hours, weather), made in the
-background on the main loop. Nothing is sent unless the user turned the online
-features on in Preferences (they are off until then)."""
+"""Small web requests (place search, opening hours, weather) and Din's own updates, made
+in the background on the main loop. Nothing is sent unless the user turned the online
+features on in Preferences (they are off until then), or asks for it."""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from pathlib import Path
 from urllib.parse import urlencode
 
 import gi
@@ -41,7 +42,19 @@ def session() -> Soup.Session:
 
 def get_json(url: str, params: dict, done: Callable[[object | None], None], cancellable=None) -> None:
     """Fetch url?params and call done with the decoded JSON, or None if it failed."""
-    message = Soup.Message.new("GET", f"{url}?{urlencode(params)}")
+
+    def got(answer: bytes | None) -> None:
+        try:
+            done(json.loads(answer or b""))
+        except (ValueError, RecursionError):
+            done(None)
+
+    get(f"{url}?{urlencode(params)}", got, cancellable)
+
+
+def get(url: str, done: Callable[[bytes | None], None], cancellable=None) -> None:
+    """Fetch url and call done with what it holds, or None if it failed."""
+    message = Soup.Message.new("GET", url)
     chunks: list[bytes] = []
 
     def failed(e: GLib.Error) -> None:
@@ -76,10 +89,36 @@ def get_json(url: str, params: dict, done: Callable[[object | None], None], canc
             print(f"Din: {url} sent too much")
             chunks.clear()
         stream.close_async(GLib.PRIORITY_DEFAULT, None, None)
+        done(b"".join(chunks) or None)
+
+    session().send_async(message, GLib.PRIORITY_DEFAULT, cancellable, sent)
+
+
+def download(url: str, path: Path, done: Callable[[str | None], None], cancellable=None) -> None:
+    """Save url as path (a new file); done gets what went wrong, or None. The file grows
+    as it comes in."""
+    message = Soup.Message.new("GET", url)
+    flags = Gio.OutputStreamSpliceFlags.CLOSE_SOURCE | Gio.OutputStreamSpliceFlags.CLOSE_TARGET
+
+    def sent(sess, result):
         try:
-            answer = json.loads(b"".join(chunks))
-        except (ValueError, RecursionError):
-            answer = None
-        done(answer)
+            stream = sess.send_finish(result)
+            if message.get_status() != 200:
+                stream.close_async(GLib.PRIORITY_DEFAULT, None, None)
+                done(f"{url} answered {message.get_status()}")
+                return
+            out = Gio.File.new_for_path(str(path)).create(Gio.FileCreateFlags.PRIVATE, None)
+        except GLib.Error as e:
+            done(e.message)
+            return
+        out.splice_async(stream, flags, GLib.PRIORITY_DEFAULT, cancellable, saved)
+
+    def saved(out, result):
+        try:
+            out.splice_finish(result)
+        except GLib.Error as e:
+            done(e.message)
+            return
+        done(None)
 
     session().send_async(message, GLib.PRIORITY_DEFAULT, cancellable, sent)

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 12:21-0500\n"
+"POT-Creation-Date: 2026-12-26 12:22-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -34,196 +34,196 @@ msgstr ""
 msgid "Add an event or a task in a small window"
 msgstr ""
 
-#: src/din/application.py:200
+#: src/din/application.py:204
 msgid "Din was updated. Open it again to use the new version"
 msgstr ""
 
-#: src/din/application.py:201
+#: src/din/application.py:205
 msgid "_Quit"
 msgstr ""
 
-#: src/din/application.py:232
+#: src/din/application.py:236
 msgid "To Do"
 msgstr ""
 
-#: src/din/application.py:233
+#: src/din/application.py:237
 msgid "Personal"
 msgstr ""
 
-#: src/din/application.py:405
+#: src/din/application.py:413
 msgid "Couldn’t change the icon in your list of apps"
 msgstr ""
 
-#: src/din/application.py:425
+#: src/din/application.py:433
 msgid "translator-credits"
 msgstr ""
 
-#: src/din/application.py:429
+#: src/din/application.py:437
 msgid "Icons"
 msgstr ""
 
-#: src/din/application.py:431
+#: src/din/application.py:439
 msgid "Donate to Taara"
 msgstr ""
 
-#: src/din/application.py:489
+#: src/din/application.py:497
 msgid "Last used"
 msgstr ""
 
-#: src/din/application.py:494 src/din/application.py:527
-#: src/din/application.py:559 src/din/application.py:576
+#: src/din/application.py:502 src/din/application.py:535
+#: src/din/application.py:567 src/din/application.py:584
 #: src/din/widgets/editor.py:42 src/din/widgets/tasks.py:34
 #: src/din/widgets/templates.py:104
 msgid "None"
 msgstr ""
 
-#: src/din/application.py:495 src/din/application.py:496
+#: src/din/application.py:503 src/din/application.py:504
 #, python-brace-format
 msgid "1 day before, {time}"
 msgstr ""
 
-#: src/din/application.py:497
+#: src/din/application.py:505
 #, python-brace-format
 msgid "1 week before, {time}"
 msgstr ""
 
-#: src/din/application.py:501
+#: src/din/application.py:509
 #, python-brace-format
 msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/din/application.py:502 src/din/application.py:510
-#: src/din/application.py:537 src/din/widgets/editor.py:48
+#: src/din/application.py:510 src/din/application.py:518
+#: src/din/application.py:545 src/din/widgets/editor.py:48
 #: src/din/widgets/freetimes.py:28
 msgid "1 hour"
 msgstr ""
 
-#: src/din/application.py:506
+#: src/din/application.py:514
 msgid "Last used view"
 msgstr ""
 
-#: src/din/application.py:507 src/din/widgets/print_dialog.py:27
+#: src/din/application.py:515 src/din/widgets/print_dialog.py:27
 #: src/din/widgets/timegrid.py:102 src/din/widgets/timegrid.py:185
 msgid "Day"
 msgstr ""
 
-#: src/din/application.py:507 src/din/widgets/print_dialog.py:27
+#: src/din/application.py:515 src/din/widgets/print_dialog.py:27
 #: src/din/widgets/timegrid.py:102 src/din/widgets/timegrid.py:186
 msgid "Week"
 msgstr ""
 
-#: src/din/application.py:507 src/din/widgets/month.py:50
+#: src/din/application.py:515 src/din/widgets/month.py:50
 #: src/din/widgets/month.py:93 src/din/widgets/print_dialog.py:27
 msgid "Month"
 msgstr ""
 
-#: src/din/application.py:507 src/din/widgets/agenda.py:335
+#: src/din/application.py:515 src/din/widgets/agenda.py:335
 #: src/din/widgets/print_dialog.py:20
 msgid "Agenda"
 msgstr ""
 
-#: src/din/application.py:515
+#: src/din/application.py:523
 msgid "GNOME shows these. Its notification settings have the switch."
 msgstr ""
 
-#: src/din/application.py:521
+#: src/din/application.py:529
 #, python-brace-format
 msgid "What’s on today, at {time}"
 msgstr ""
 
-#: src/din/application.py:534 src/din/widgets/editor.py:45
+#: src/din/application.py:542 src/din/widgets/editor.py:45
 msgid "15 minutes"
 msgstr ""
 
-#: src/din/application.py:535 src/din/widgets/editor.py:46
+#: src/din/application.py:543 src/din/widgets/editor.py:46
 #: src/din/widgets/freetimes.py:28
 msgid "30 minutes"
 msgstr ""
 
-#: src/din/application.py:536 src/din/widgets/editor.py:47
+#: src/din/application.py:544 src/din/widgets/editor.py:47
 msgid "45 minutes"
 msgstr ""
 
-#: src/din/application.py:538
+#: src/din/application.py:546
 msgid "90 minutes"
 msgstr ""
 
-#: src/din/application.py:539 src/din/widgets/editor.py:50
+#: src/din/application.py:547 src/din/widgets/editor.py:50
 #: src/din/widgets/freetimes.py:28
 msgid "2 hours"
 msgstr ""
 
-#: src/din/application.py:546 src/din/application.py:565
-#: src/din/application.py:616
+#: src/din/application.py:554 src/din/application.py:573
+#: src/din/application.py:624
 msgid "From the region"
 msgstr ""
 
-#: src/din/application.py:546
+#: src/din/application.py:554
 msgid "Sunday"
 msgstr ""
 
-#: src/din/application.py:546
+#: src/din/application.py:554
 msgid "Monday"
 msgstr ""
 
-#: src/din/application.py:546
+#: src/din/application.py:554
 msgid "Saturday"
 msgstr ""
 
-#: src/din/application.py:548
+#: src/din/application.py:556
 msgid "7 days"
 msgstr ""
 
-#: src/din/application.py:548
+#: src/din/application.py:556
 msgid "4 days"
 msgstr ""
 
-#: src/din/application.py:548
+#: src/din/application.py:556
 msgid "3 days"
 msgstr ""
 
-#: src/din/application.py:565
+#: src/din/application.py:573
 msgid "12-hour"
 msgstr ""
 
-#: src/din/application.py:565
+#: src/din/application.py:573
 msgid "24-hour"
 msgstr ""
 
-#: src/din/application.py:572
+#: src/din/application.py:580
 #, python-brace-format
 msgid "This Computer’s ({zone})"
 msgstr ""
 
-#: src/din/application.py:596 src/din/ui/preferences.blp:183
+#: src/din/application.py:604 src/din/ui/preferences.blp:183
 msgid "Working Hours"
 msgstr ""
 
-#: src/din/application.py:616
+#: src/din/application.py:624
 msgid "Celsius (°C)"
 msgstr ""
 
-#: src/din/application.py:616
+#: src/din/application.py:624
 msgid "Fahrenheit (°F)"
 msgstr ""
 
-#: src/din/application.py:639 src/din/config.py:88
+#: src/din/application.py:647 src/din/config.py:88
 #: src/din/widgets/eventpopover.py:100 src/din/widgets/minicalendar.py:38
 #: src/din/widgets/print_dialog.py:20
 msgid "Calendar"
 msgstr ""
 
-#: src/din/application.py:643
+#: src/din/application.py:651
 msgid "First turn Din on in Settings → Search"
 msgstr ""
 
-#: src/din/application.py:649
+#: src/din/application.py:657
 msgid "GNOME shows your reminders, so Din doesn’t have to keep running."
 msgstr ""
 
-#: src/din/application.py:651
+#: src/din/application.py:659
 msgid "For what GNOME doesn’t show, such as when to leave"
 msgstr ""
 
@@ -267,7 +267,7 @@ msgstr ""
 msgid "Couldn’t undo the change"
 msgstr ""
 
-#: src/din/desktop.py:344
+#: src/din/desktop.py:380
 msgid "Din shows reminders while it’s closed"
 msgstr ""
 
@@ -887,6 +887,30 @@ msgstr[1] ""
 msgid "%a, %b %-d, %Y"
 msgstr ""
 
+#: src/din/updating.py:74 src/din/updating.py:106
+msgid "GitHub didn’t send the update. Check your connection and try again."
+msgstr ""
+
+#: src/din/updating.py:78
+msgid "The release has no checksum for this file, so Din can’t check it."
+msgstr ""
+
+#: src/din/updating.py:96
+msgid "The file is bigger than the release says."
+msgstr ""
+
+#: src/din/updating.py:119
+msgid "The file isn’t the one that was released, so Din didn’t install it."
+msgstr ""
+
+#: src/din/updating.py:152
+msgid "The password wasn’t given, so nothing was changed."
+msgstr ""
+
+#: src/din/updating.py:156
+msgid "Your system didn’t install it."
+msgstr ""
+
 #: src/din/weather.py:27
 msgid "Clear"
 msgstr ""
@@ -1127,7 +1151,8 @@ msgid "Server _Address"
 msgstr ""
 
 #: src/din/widgets/accounts.py:280 src/din/widgets/accounts.py:337
-#: src/din/widgets/updates.py:202 src/din/window.py:2591
+#: src/din/widgets/updates.py:231 src/din/widgets/updates.py:398
+#: src/din/window.py:2591
 msgid "_Try Again"
 msgstr ""
 
@@ -1380,9 +1405,10 @@ msgstr ""
 #: src/din/widgets/accounts.py:737 src/din/widgets/calendars.py:625
 #: src/din/widgets/deleted.py:244 src/din/widgets/dialogs.py:50
 #: src/din/widgets/dialogs.py:75 src/din/widgets/editor.py:211
-#: src/din/widgets/editor.py:1334 src/din/widgets/updates.py:171
-#: src/din/widgets/updates.py:181 src/din/ui/editor.blp:21
-#: src/din/ui/print-dialog.blp:29 src/din/ui/task-dialog.blp:17
+#: src/din/widgets/editor.py:1334 src/din/widgets/updates.py:198
+#: src/din/widgets/updates.py:208 src/din/widgets/updates.py:365
+#: src/din/ui/editor.blp:21 src/din/ui/print-dialog.blp:29
+#: src/din/ui/task-dialog.blp:17
 msgid "_Cancel"
 msgstr ""
 
@@ -1544,7 +1570,7 @@ msgstr ""
 msgid "Something Went Wrong"
 msgstr ""
 
-#: src/din/widgets/calendars.py:304 src/din/widgets/updates.py:202
+#: src/din/widgets/calendars.py:304 src/din/widgets/updates.py:231
 msgid "_Close"
 msgstr ""
 
@@ -1696,7 +1722,7 @@ msgid "Edit Calendar"
 msgstr ""
 
 #: src/din/widgets/calendars.py:602 src/din/widgets/pickers.py:115
-#: src/din/widgets/updates.py:228
+#: src/din/widgets/updates.py:257
 msgid "_Done"
 msgstr ""
 
@@ -3646,154 +3672,242 @@ msgstr ""
 msgid "{title}, {time}"
 msgstr ""
 
-#: src/din/widgets/updates.py:64
+#: src/din/widgets/updates.py:65
 #, python-brace-format
 msgid "Din {version} is available"
 msgstr ""
 
-#: src/din/widgets/updates.py:70 src/din/ui/print-dialog.blp:117
+#: src/din/widgets/updates.py:71 src/din/ui/print-dialog.blp:117
 msgid "_Show"
 msgstr ""
 
-#: src/din/widgets/updates.py:77
+#: src/din/widgets/updates.py:78
 msgid "See what’s new and how to get it"
 msgstr ""
 
-#: src/din/widgets/updates.py:128
+#: src/din/widgets/updates.py:154
 msgid "Check for Updates"
 msgstr ""
 
-#: src/din/widgets/updates.py:145
+#: src/din/widgets/updates.py:172
 msgid "Din connects to github.com once, to see what the newest version is."
 msgstr ""
 
-#: src/din/widgets/updates.py:150
+#: src/din/widgets/updates.py:177
 msgid ""
 "It sends nothing about you or your calendars. Like any website, GitHub sees "
 "your IP address."
 msgstr ""
 
-#: src/din/widgets/updates.py:156
+#: src/din/widgets/updates.py:183
 msgid ""
-"If there’s a new version, Din tells you how to get it. Nothing downloads by "
+"If there’s a new version, Din tells you what’s new. Nothing downloads by "
 "itself."
 msgstr ""
 
-#: src/din/widgets/updates.py:159
+#: src/din/widgets/updates.py:186
 msgid "Check _automatically once a day"
 msgstr ""
 
-#: src/din/widgets/updates.py:168
+#: src/din/widgets/updates.py:195
 msgid "Check Online for Updates?"
 msgstr ""
 
-#: src/din/widgets/updates.py:169
+#: src/din/widgets/updates.py:196
 msgid "Nothing is looked up until you say so"
 msgstr ""
 
-#: src/din/widgets/updates.py:171
+#: src/din/widgets/updates.py:198
 msgid "Check _Now"
 msgstr ""
 
-#: src/din/widgets/updates.py:178
+#: src/din/widgets/updates.py:205
 msgid "Checking for Updates…"
 msgstr ""
 
-#: src/din/widgets/updates.py:179
+#: src/din/widgets/updates.py:206
 msgid "Asking github.com"
 msgstr ""
 
-#: src/din/widgets/updates.py:199
+#: src/din/widgets/updates.py:228
 msgid "Couldn’t Check for Updates"
 msgstr ""
 
-#: src/din/widgets/updates.py:200
+#: src/din/widgets/updates.py:229
 #, python-brace-format
 msgid "You have Din {version}"
 msgstr ""
 
-#: src/din/widgets/updates.py:201
+#: src/din/widgets/updates.py:230
 msgid ""
 "GitHub didn’t give an answer Din could use. Check your connection and try "
 "again."
 msgstr ""
 
-#: src/din/widgets/updates.py:207
+#: src/din/widgets/updates.py:236
 #, python-brace-format
 msgid "You have {version}, the newest version"
 msgstr ""
 
-#: src/din/widgets/updates.py:209
+#: src/din/widgets/updates.py:238
 #, python-brace-format
 msgid "You have {version}, newer than the last release ({latest})"
 msgstr ""
 
-#: src/din/widgets/updates.py:213
+#: src/din/widgets/updates.py:242
 msgid "Check _Automatically"
 msgstr ""
 
-#: src/din/widgets/updates.py:215
+#: src/din/widgets/updates.py:244
 msgid ""
 "Once a day while Din is running. It tells you when there’s a new version."
 msgstr ""
 
-#: src/din/widgets/updates.py:225
+#: src/din/widgets/updates.py:254
 msgid "Din Is Up to Date"
 msgstr ""
 
-#: src/din/widgets/updates.py:232
+#: src/din/widgets/updates.py:261
 #, python-brace-format
 msgid "You have {version}"
 msgstr ""
 
-#: src/din/widgets/updates.py:235
+#: src/din/widgets/updates.py:264
 #, python-brace-format
 msgid "Released {date}"
 msgstr ""
 
-#: src/din/widgets/updates.py:242
+#: src/din/widgets/updates.py:271
 msgid "What’s New"
 msgstr ""
 
-#: src/din/widgets/updates.py:250
+#: src/din/widgets/updates.py:281
+msgid ""
+"Din checks the download against the release’s checksums before installing."
+msgstr ""
+
+#: src/din/widgets/updates.py:286
 #, python-brace-format
 msgid "Download {file} from the release page"
 msgstr ""
 
-#: src/din/widgets/updates.py:251
+#: src/din/widgets/updates.py:287
 msgid "Run the command below in your Downloads folder"
 msgstr ""
 
-#: src/din/widgets/updates.py:252
+#: src/din/widgets/updates.py:288
 msgid "Quit Din and open it again"
 msgstr ""
 
-#: src/din/widgets/updates.py:257
+#: src/din/widgets/updates.py:293
 msgid "The release page has the new version and says how to install it."
 msgstr ""
 
-#: src/din/widgets/updates.py:258
+#: src/din/widgets/updates.py:294 src/din/widgets/updates.py:382
 msgid "Your calendars and settings stay as they are."
 msgstr ""
 
-#: src/din/widgets/updates.py:266
+#: src/din/widgets/updates.py:302
 #, python-brace-format
 msgid "Din {version} Is Available"
 msgstr ""
 
-#: src/din/widgets/updates.py:270
+#: src/din/widgets/updates.py:306
 msgid "_Later"
 msgstr ""
 
-#: src/din/widgets/updates.py:271
+#: src/din/widgets/updates.py:307
+msgid "Download and _Install"
+msgstr ""
+
+#: src/din/widgets/updates.py:309 src/din/widgets/updates.py:397
 msgid "Open _Release Page"
 msgstr ""
 
-#: src/din/widgets/updates.py:286 src/din/ui/preferences.blp:351
+#: src/din/widgets/updates.py:316
+msgid "Why You’ll Be Asked for Your Password"
+msgstr ""
+
+#: src/din/widgets/updates.py:319
+msgid ""
+"Din is installed for the whole computer, and your system protects those "
+"files."
+msgstr ""
+
+#: src/din/widgets/updates.py:323
+msgid "Your system asks, in its own window. Din never sees your password."
+msgstr ""
+
+#: src/din/widgets/updates.py:327
+msgid ""
+"It’s only used to install this version of Din. If you cancel, nothing "
+"changes."
+msgstr ""
+
+#: src/din/widgets/updates.py:334 src/din/widgets/updates.py:339
+msgid "Downloading"
+msgstr ""
+
+#: src/din/widgets/updates.py:335
+msgid "Installing"
+msgstr ""
+
+#: src/din/widgets/updates.py:337
+msgid "Installing, once you’ve given your system your password"
+msgstr ""
+
+#: src/din/widgets/updates.py:340
+msgid "Checking the download"
+msgstr ""
+
+#: src/din/widgets/updates.py:355
+msgid "Update stopped. Nothing was changed"
+msgstr ""
+
+#: src/din/widgets/updates.py:368
+#, python-brace-format
+msgid "Updating to Din {version}"
+msgstr ""
+
+#: src/din/widgets/updates.py:369
+msgid "From github.com"
+msgstr ""
+
+#: src/din/widgets/updates.py:381
+#, python-brace-format
+msgid "Din {version} Is Installed"
+msgstr ""
+
+#: src/din/widgets/updates.py:383
+msgid "Restart Din to use the new version."
+msgstr ""
+
+#: src/din/widgets/updates.py:385
+msgid "Restart _Later"
+msgstr ""
+
+#: src/din/widgets/updates.py:386
+msgid "_Restart Din"
+msgstr ""
+
+#: src/din/widgets/updates.py:393
+msgid "Couldn’t Update Din"
+msgstr ""
+
+#: src/din/widgets/updates.py:394
+#, python-brace-format
+msgid "You still have {version}"
+msgstr ""
+
+#: src/din/widgets/updates.py:395
+msgid "You can also get it from the release page."
+msgstr ""
+
+#: src/din/widgets/updates.py:413 src/din/ui/preferences.blp:351
 msgid "Copy Command"
 msgstr ""
 
-#: src/din/widgets/updates.py:293
+#: src/din/widgets/updates.py:420
 msgid "Command copied"
 msgstr ""
 
@@ -5295,210 +5409,218 @@ msgid "At home in a narrow window"
 msgstr ""
 
 #: data/io.github.taara_apps.Din.metainfo.xml.in:123
-msgid "Updating Din is smoother, and narrow windows show everything."
+msgid "Din updates itself now, and narrow windows show everything."
 msgstr ""
 
 #: data/io.github.taara_apps.Din.metainfo.xml.in:125
+msgid ""
+"Din updates itself: choose Check for Updates in the main menu, then Download "
+"and Install. The RPM and deb ask for your password, in your system’s own "
+"window, and Din says why first. The AppImage doesn’t need one, and the "
+"Flatpak shows you the steps."
+msgstr ""
+
+#: data/io.github.taara_apps.Din.metainfo.xml.in:126
 msgid ""
 "If Din is open while it’s being updated, it tells you, with a button to "
 "quit, so that the new version opens next. An AppImage of a newer Din takes "
 "the place of an older one that’s open."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:126
+#: data/io.github.taara_apps.Din.metainfo.xml.in:127
 msgid ""
 "In a narrow window, no view runs past the edge anymore once the agenda has "
 "been open."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:127
+#: data/io.github.taara_apps.Din.metainfo.xml.in:128
 msgid ""
 "Trying out app icons is easier on the desktop: it loads its icons again "
 "once, when you’ve chosen."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:128
+#: data/io.github.taara_apps.Din.metainfo.xml.in:129
 msgid "New pictures for software stores."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:134
+#: data/io.github.taara_apps.Din.metainfo.xml.in:135
 msgid ""
 "Din is quicker, harder to lose a change in, and comes as an AppImage too, "
 "for Linux systems the other files are too new for."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:136
+#: data/io.github.taara_apps.Din.metainfo.xml.in:137
 msgid ""
 "Add an event from any app: a small Quick Add window, opened with a keyboard "
 "shortcut of your own."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:137
+#: data/io.github.taara_apps.Din.metainfo.xml.in:138
 msgid ""
 "Changes show as soon as you make them. Preferences open in under half the "
 "time, and search results come sooner."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:138
+#: data/io.github.taara_apps.Din.metainfo.xml.in:139
 msgid ""
 "A change that couldn’t be saved can be tried again, and Undo leaves alone "
 "what was changed somewhere else since."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:139
+#: data/io.github.taara_apps.Din.metainfo.xml.in:140
 msgid ""
 "Moving or dragging an event never loses it, also when the connection breaks "
 "off."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:140
+#: data/io.github.taara_apps.Din.metainfo.xml.in:141
 msgid ""
 "Swipe sideways on a touchpad or touchscreen to go to the next or previous "
 "days."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:141
+#: data/io.github.taara_apps.Din.metainfo.xml.in:142
 msgid "Tasks can show at the time they’re due, in the day and week views."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:142
+#: data/io.github.taara_apps.Din.metainfo.xml.in:143
 msgid "Five looks for the app icon, and Din can call itself Calendar."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:143
+#: data/io.github.taara_apps.Din.metainfo.xml.in:144
 msgid "Preferences are sorted anew, with an Advanced page."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:144
+#: data/io.github.taara_apps.Din.metainfo.xml.in:145
 msgid "French is complete."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:145
+#: data/io.github.taara_apps.Din.metainfo.xml.in:146
 msgid ""
 "The RPM and the deb are now called taara-din, as Debian and Ubuntu have "
 "another program called din. The command is taara-din as well."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:151
+#: data/io.github.taara_apps.Din.metainfo.xml.in:152
 msgid ""
 "Din 2.0 has a new look, its own online accounts, and much more to help you "
 "plan."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:152
+#: data/io.github.taara_apps.Din.metainfo.xml.in:153
 msgid "This update adds pictures and a fuller description for software stores."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:154
+#: data/io.github.taara_apps.Din.metainfo.xml.in:155
 msgid ""
 "A new look, in light and dark, with its own icons, and movement that shows "
 "where things went."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:155
+#: data/io.github.taara_apps.Din.metainfo.xml.in:156
 msgid ""
 "Online accounts in Din: iCloud, Nextcloud and other calendar servers. They "
 "sync by themselves, and your changes wait when you’re offline."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:156
+#: data/io.github.taara_apps.Din.metainfo.xml.in:157
 msgid ""
 "Move many things at once: drag several events together, copy with Alt, line "
 "them up, and drag a task onto the hours to set time aside."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:157
+#: data/io.github.taara_apps.Din.metainfo.xml.in:158
 msgid "Repeating events can change from one day on, with This and Following."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:158
+#: data/io.github.taara_apps.Din.metainfo.xml.in:159
 msgid ""
 "Templates and countdowns for events you add often, and for those you look "
 "forward to."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:159
+#: data/io.github.taara_apps.Din.metainfo.xml.in:160
 msgid ""
 "Hard to lose anything: a backup every day, restored in two clicks, and "
 "Recently Deleted for 30 days."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:160
+#: data/io.github.taara_apps.Din.metainfo.xml.in:161
 msgid ""
 "More about your days: tasks with steps and reminders, working hours, "
 "holidays of 250 countries, and Hijri, Hebrew or Chinese dates beside the "
 "usual ones."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:161
+#: data/io.github.taara_apps.Din.metainfo.xml.in:162
 msgid "Quick Add understands more, and marks what it understood as you type."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:162
+#: data/io.github.taara_apps.Din.metainfo.xml.in:163
 msgid ""
 "On touchscreens, tap an event to pick it up, and hold another to bring it "
 "along."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:163
+#: data/io.github.taara_apps.Din.metainfo.xml.in:164
 msgid "An RPM and a deb beside the Flatpak, for Fedora, Ubuntu and Debian."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:164
+#: data/io.github.taara_apps.Din.metainfo.xml.in:165
 msgid "The Flatpak has its translations again. French was missing from 1.0.0."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:170
+#: data/io.github.taara_apps.Din.metainfo.xml.in:171
 msgid "The first release of Din 2.0."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:175
+#: data/io.github.taara_apps.Din.metainfo.xml.in:176
 msgid ""
 "Din 1.0 keeps your calendars safe on your computer and fits right into GNOME."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:177
+#: data/io.github.taara_apps.Din.metainfo.xml.in:178
 msgid ""
 "Calendars on your computer are plain iCalendar files that Din writes safely, "
 "keeping a backup of each one’s previous version. Your existing calendars are "
 "moved over by themselves."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:178
+#: data/io.github.taara_apps.Din.metainfo.xml.in:179
 msgid ""
 "They show in GNOME Calendar and the top bar, and GNOME reminds you of your "
 "events even while Din is closed."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:179
+#: data/io.github.taara_apps.Din.metainfo.xml.in:180
 msgid "Click an event to see its details at a glance."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:180
+#: data/io.github.taara_apps.Din.metainfo.xml.in:181
 msgid ""
 "Repeating events are set on their own page, described in a plain sentence."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:181
+#: data/io.github.taara_apps.Din.metainfo.xml.in:182
 msgid "Show your calendar in any time zone, for working with a team abroad."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:182
+#: data/io.github.taara_apps.Din.metainfo.xml.in:183
 msgid ""
 "Imports can be undone, big ones show their progress, and you can drop "
 "calendar files on the window."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:183
+#: data/io.github.taara_apps.Din.metainfo.xml.in:184
 msgid ""
 "Dates follow your region, the window works down to phone size, and screen "
 "readers hear each event’s day and calendar."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:184
+#: data/io.github.taara_apps.Din.metainfo.xml.in:185
 msgid "Weather and place lookups stay off until you turn them on."
 msgstr ""
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:190
+#: data/io.github.taara_apps.Din.metainfo.xml.in:191
 msgid "The first release of Din, part of the Taara family of apps."
 msgstr ""

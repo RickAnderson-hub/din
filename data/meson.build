@@ -8,6 +8,7 @@ ids.set('APP_ID', app_id)
 ids.set('OBJECT_PATH', object_path)
 ids.set('COMMAND', command)
 ids.set('COMMAND_PATH', bindir / command)
+ids.set('UPDATER', prefix / 'libexec' / command + '-update')
 
 desktop_file = i18n.merge_file(
   input: configure_file(input: base_id + '.desktop.in', output: app_id + '.desktop.in', configuration: ids),
@@ -43,6 +44,26 @@ configure_file(
   install: true,
   install_dir: datadir / 'gnome-shell' / 'search-providers',
 )
+
+# The RPM and the deb update themselves with these (build-packages.sh turns them on).
+if get_option('updater')
+  configure_file(
+    input: 'update.in',
+    output: command + '-update',
+    configuration: ids,
+    install: true,
+    install_dir: prefix / 'libexec',
+    install_mode: 'rwxr-xr-x',
+  )
+  configure_file(
+    input: base_id + '.policy.in',
+    output: app_id + '.policy',
+    configuration: ids,
+    install: true,
+    install_dir: datadir / 'polkit-1' / 'actions',
+  )
+endif
+
 install_data(base_id + '.gschema.xml',
   install_dir: datadir / 'glib-2.0' / 'schemas',
 )
