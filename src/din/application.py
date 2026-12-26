@@ -17,7 +17,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
-from . import DONATE_URL, HELP_URL, VERSION, desktop, places, waiting
+from . import DONATE_URL, HELP_URL, VERSION, desktop, places, updating, waiting
 from .config import Config
 from .i18n import _, ngettext
 from .model import ical, otherdates
@@ -238,6 +238,7 @@ class Application(Adw.Application):
             self.backend.disconnect_by_func(self._ensure_calendar)
 
     def do_shutdown(self):
+        updating.quitting()
         if self.window:
             self.window.save_state()
             self.window.accounts.close()

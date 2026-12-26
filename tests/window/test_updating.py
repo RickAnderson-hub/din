@@ -140,6 +140,20 @@ def test_it_can_be_stopped(din, dialog, release):
     assert release.old.read_bytes() == b"the old Din" and left_over(release) == []
 
 
+def test_quitting_in_the_middle_leaves_nothing(din, dialog, release):
+    (release.old.parent / ".din-update-old").mkdir()  # of a Din that was stopped by force
+    release.wait.clear()
+    press(din, dialog, "Download and _Install")
+    din.wait(lambda: any(p.is_dir() and list(p.iterdir()) for p in left_over(release)))
+    assert len(left_over(release)) == 1
+    updating.quitting()
+    release.wait.set()
+    din.settle()
+    assert left_over(release) == [] and release.old.read_bytes() == b"the old Din"
+    updating.quitting()  # nothing to do
+    dialog.force_close()
+
+
 @pytest.mark.parametrize(
     "answer, result", [("exit 126", "The password wasn’t given"), ("exit 4", "Your system"), ("", "")]
 )

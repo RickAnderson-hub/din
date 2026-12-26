@@ -26,8 +26,15 @@ from .model import updates
 from .model.updates import Update
 
 installed = ""  # the version this Din has put in place, to be used once it's restarted
+_now: Updating | None = None
 LOOK_MS = 200  # between looks at how much there is
 NOT_ALLOWED = (126, 127)  # pkexec's answers: the password window was closed, or it isn't allowed
+
+
+def quitting() -> None:
+    """A download that Din is quit in the middle of leaves nothing behind."""
+    if _now:
+        _now.drop()
 
 
 def possible(update: Update) -> bool:
@@ -54,6 +61,8 @@ class Updating:
         return self._folder / self._update.file
 
     def start(self) -> None:
+        global _now
+        _now = self
         self._on_step(self.stage, 0)
         online.get(self._update.sums, self._sums_came, self._cancellable)
 
@@ -61,9 +70,12 @@ class Updating:
         """Leave everything as it was. False once it's being installed."""
         if self.stage == "install":
             return False
+        self.drop()
+        return True
+
+    def drop(self) -> None:
         self._cancellable.cancel()
         self._end(None, tell=False)
-        return True
 
     # -- the steps, one after the other ---------------------------------------------------
 
@@ -81,6 +93,8 @@ class Updating:
             # An AppImage takes the old one's place, so it has to be on the same disk.
             where = Path(APPIMAGE).parent if APPIMAGE else Path(GLib.get_user_cache_dir())
             where.mkdir(parents=True, exist_ok=True)
+            for old in where.glob(".din-update-*"):  # of a Din that was stopped by force
+                shutil.rmtree(old, ignore_errors=True)
             self._folder = Path(tempfile.mkdtemp(prefix=".din-update-", dir=where))
         except OSError as e:
             self._end(e.strerror)
@@ -187,8 +201,9 @@ class Updating:
         self._stop_timer()
         if self._folder:
             shutil.rmtree(self._folder, ignore_errors=True)
+        global _now, installed
+        _now = None
         if tell and not error:
-            global installed
             installed = self._update.version
         if tell:
             self._done(error)
