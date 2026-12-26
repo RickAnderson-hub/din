@@ -20,7 +20,7 @@ from din.model import ical
 from din.model.eds import SHARED_PREFIX, Backend, ChangedError, LocalCalendar
 from din.model.models import Event, Freq, Scope, Task, days_covered
 
-from gi.repository import ECal, GLib  # isort: skip  (din.model.eds asks for the right versions)
+from gi.repository import ECal, Gio, GLib  # isort: skip  (din.model.eds asks for the right versions)
 
 RANGE = (datetime(2026, 9, 1), datetime(2026, 12, 1))
 
@@ -86,6 +86,30 @@ def test_create_and_read(backend, cal):
         [10],
         "#3584e4",
     )
+
+
+@pytest.mark.parametrize("kind", ["eds"], indirect=True)
+@pytest.mark.parametrize("answers", [2, 99])
+def test_a_calendar_evolution_hears_of_late(backend, kind, monkeypatch, answers):
+    """The part of Evolution that opens calendars can be behind on one that was just added."""
+    left, real, name = [answers], ECal.Client.connect_finish, f"Late {answers}"
+
+    def late(result):
+        client = real(result)
+        if left[0] and client.get_source().get_display_name() == name:
+            left[0] -= 1
+            raise GLib.Error("No such source", "g-io-error-quark", int(Gio.IOErrorEnum.NOT_FOUND))
+        return client
+
+    monkeypatch.setattr("din.model.eds.CONNECT_AGAIN_MS", 10)
+    monkeypatch.setattr(ECal.Client, "connect_finish", staticmethod(late))
+    uid = backend.add_eds_calendar(name, "#3584e4")
+    if answers < 99:
+        cal = backend.connect_calendar_sync(uid)
+        assert cal and not cal.error
+    else:  # it doesn't try forever, and says what's wrong
+        pump(backend, lambda: (cal := backend.calendar(uid)) and cal.error)
+        assert answers - left[0] == 5
 
 
 def standup(backend, cal):

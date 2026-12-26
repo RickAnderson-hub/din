@@ -8,7 +8,8 @@ set -e
 cd "$(dirname "$0")/.."
 export PYTHONPATH=$PWD/src  # the code beside these tests
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'rm -rf "$TMP" || true' EXIT  # a leftover is no failure
+export GVFS_DISABLE_FUSE=1  # mounts nothing in there
 export XDG_CONFIG_HOME=$TMP/config XDG_DATA_HOME=$TMP/data XDG_CACHE_HOME=$TMP/cache
 # The desktop's own services listen in this folder: never the real one.
 export XDG_RUNTIME_DIR=$TMP/run && mkdir -m 700 "$XDG_RUNTIME_DIR"

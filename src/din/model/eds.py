@@ -60,6 +60,8 @@ MOD_TYPES = {
 }
 FLAGS = ECal.OperationFlags.NONE
 NOT_FOUND = ("e-cal-client-error-quark", int(ECal.ClientError.OBJECT_NOT_FOUND))
+CONNECT_TRIES = 4  # more tries for a calendar that was only just added
+CONNECT_AGAIN_MS = 250  # before the first of them; twice as long before each next one
 GATHER_MS = 50  # changes reported this close together are shown at once
 EXPANDED_YEARS = 6  # years of instances kept per repeating event
 PREFETCH_SLICE_US = 6000  # idle work in slices this long, so drawing never waits for it
@@ -479,7 +481,7 @@ class Backend(GObject.Object):
                 if uid not in known:
                     cal = Calendar(source, kind)
                     known[uid] = cal
-                    ECal.Client.connect(source, SOURCE_TYPES[kind], 30, None, self._on_connected, cal)
+                    self._connect(cal)
         for cal in (*self.calendars.values(), *self.task_lists.values()):
             if cal.source is None:
                 continue
@@ -1002,10 +1004,26 @@ class Backend(GObject.Object):
 
         self.run(save, lambda *_args: None)
 
-    def _on_connected(self, _source, result, cal: Calendar) -> None:
+    def _connect(self, cal: Calendar, tries: int = 0) -> bool:
+        ECal.Client.connect(
+            cal.source,
+            SOURCE_TYPES[cal.kind],
+            30,
+            None,
+            lambda _source, result: self._on_connected(result, cal, tries),
+        )
+        return GLib.SOURCE_REMOVE
+
+    def _on_connected(self, result, cal: Calendar, tries: int) -> None:
         try:
             cal.client = ECal.Client.connect_finish(result)
         except GLib.Error as e:
+            if tries < CONNECT_TRIES and e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.NOT_FOUND):
+                # Just added: the part of Evolution that opens calendars hasn't heard of it yet.
+                known = self.calendars if cal.kind == "events" else self.task_lists
+                if known.get(cal.uid) is cal:
+                    GLib.timeout_add(CONNECT_AGAIN_MS << tries, self._connect, cal, tries + 1)
+                return
             cal.error = e.message
             self.notify("busy")
             self.emit("calendars-changed")
@@ -1353,13 +1371,17 @@ class Backend(GObject.Object):
         """
         deadline = GLib.get_monotonic_time() + timeout_s * 1_000_000
         context = GLib.MainContext.default()
-        while True:
-            cal = self.calendar(uid)
-            if cal and cal.client and cal.loaded:
-                return cal
-            if GLib.get_monotonic_time() >= deadline:
-                return None
-            context.iteration(True)
+        wake = GLib.timeout_add(50, lambda: True)  # iteration() must not wait for an event forever
+        try:
+            while True:
+                cal = self.calendar(uid)
+                if cal and cal.client and cal.loaded:
+                    return cal
+                if GLib.get_monotonic_time() >= deadline:
+                    return None
+                context.iteration(True)
+        finally:
+            GLib.source_remove(wake)
 
     # -- reading ------------------------------------------------------------------
 
