@@ -22,8 +22,6 @@ It stays quick with big calendars: years of history, many repeating events, thou
 
 ## Install
 
-**2.1.0 isn't out yet**, so its files below aren't there yet. Until then, get 2.0.1 as [Din's website](https://taara-apps.github.io/din/download.html) explains. On Ubuntu and Debian, that's the Flatpak.
-
 Download the file for your system from the [latest release](https://github.com/taara-apps/din/releases/latest), or see [Din's website](https://taara-apps.github.io/din/download.html) for more help:
 
 | You have | Get | Then, in your Downloads folder |
