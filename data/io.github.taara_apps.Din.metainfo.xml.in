@@ -55,51 +55,51 @@
   <url type="donation">https://ko-fi.com/taaraapps</url>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/01-week.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/01-week.png</image>
       <caption>Your week, with tasks and the forecast</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/02-quick-add.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/02-quick-add.png</image>
       <caption>Type an event in plain words</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/03-month.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/03-month.png</image>
       <caption>The month, in the dark style</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/05-event.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/05-event.png</image>
       <caption>Places, the weather there, and opening hours</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/04-agenda.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/04-agenda.png</image>
       <caption>What’s next, day by day</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/06-second-calendar.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/06-second-calendar.png</image>
       <caption>Hijri dates beside the usual ones</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/07-countdowns.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/07-countdowns.png</image>
       <caption>Countdowns to the days that matter</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/11-free-times.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/11-free-times.png</image>
       <caption>When you’re free, ready to paste</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/09-accounts.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/09-accounts.png</image>
       <caption>iCloud, Nextcloud and other accounts</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/10-backups.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/10-backups.png</image>
       <caption>A backup every day, easy to restore</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/12-print.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/12-print.png</image>
       <caption>Print a day, a week or a month</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.0.1/data/screenshots/14-phone.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/14-phone.png</image>
       <caption>At home in a narrow window</caption>
     </screenshot>
   </screenshots>
@@ -118,6 +118,17 @@
   </supports>
   <translation type="gettext">din</translation>
   <releases>
+    <release version="2.1.1" date="2026-12-26">
+      <description>
+        <p>Updating Din is smoother, and narrow windows show everything.</p>
+        <ul>
+          <li>If Din is open while it’s being updated, it tells you, with a button to quit, so that the new version opens next. An AppImage of a newer Din takes the place of an older one that’s open.</li>
+          <li>In a narrow window, no view runs past the edge anymore once the agenda has been open.</li>
+          <li>Trying out app icons is easier on the desktop: it loads its icons again once, when you’ve chosen.</li>
+          <li>New pictures for software stores.</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.1.0" date="2026-12-26">
       <description>
         <p>Din is quicker, harder to lose a change in, and comes as an AppImage too, for Linux systems the other files are too new for.</p>
