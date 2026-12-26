@@ -147,7 +147,7 @@ def test_a_package_is_installed_by_the_system(din, dialog, release, monkeypatch,
     asked = tmp_path / "asked"
     (tmp_path / "bin").mkdir()
     pkexec = tmp_path / "bin" / "pkexec"
-    pkexec.write_text(f'#!/bin/sh\necho "$1" "$3" >"{asked}"; cmp "$2" "$2" || exit 9\n{answer}\n')
+    pkexec.write_text(f'#!/bin/sh\necho "$1" "$3" >"{asked}"; [ -s "$2" ] || exit 9\n{answer}\n')
     pkexec.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}:/usr/bin:/bin")
     monkeypatch.setattr(updating, "APPIMAGE", "")
