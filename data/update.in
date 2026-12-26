@@ -3,32 +3,42 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Installs a newer Din from a package that Din downloaded: Check for Updates runs it with
 # pkexec, which asks for the administrator's password first (see the .policy file).
-#   @COMMAND@-update FILE SHA256
+#   @COMMAND@-update FILE VERSION
+# Any program could ask for this, so nothing it's given is believed: the file has to be the
+# one of Din's own release on GitHub.
 set -eu
 PATH=/usr/sbin:/usr/bin:/sbin:/bin; export PATH; umask 022
-[ $# = 2 ] && [ "$(id -u)" = 0 ] || { echo "Din runs this for Check for Updates." >&2; exit 2; }
+no() { echo "$2" >&2; exit "$1"; }
+[ $# = 2 ] && [ "$(id -u)" = 0 ] || no 2 "Din runs this for Check for Updates."
+case $2 in "" | *[!0-9.]*) no 2 "That isn't a version." ;; esac
 # On its own, so that it finishes even if Din is closed meanwhile.
 if [ -d /run/systemd/system ] && [ -z "${DIN_ON_ITS_OWN:-}" ]; then
     exec systemd-run --quiet --collect --wait --pipe --setenv=DIN_ON_ITS_OWN=1 /bin/sh "$0" "$1" "$2"
 fi
 kind=$(cat /usr/lib/@COMMAND@/package)
-work=$(mktemp -d /var/tmp/@COMMAND@.XXXXXX); trap 'rm -rf "$work"' EXIT
-new=$work/@COMMAND@.$kind
-# A copy that only the administrator can change, and then the check.
-cp -- "$1" "$new"
-printf '%s  %s\n' "$2" "$new" | sha256sum --check --status || { echo "The file has changed." >&2; exit 3; }
-older() { echo "This isn't a newer Din." >&2; exit 4; }
+case $kind in rpm) tool=dnf ;; deb) tool=apt-get ;; *) no 2 "Din wasn't installed from a package." ;; esac
+command -v "$tool" >/dev/null || no 2 "Din needs $tool for this."
+work=$(mktemp -d /var/tmp/@COMMAND@.XXXXXX)
+# 126 and 127 are pkexec's own, for a password that wasn't given.
+trap 'code=$?; rm -rf "$work"; [ $code -lt 126 ] || exit 6' EXIT
+new=$work/@COMMAND@-$2-x86_64.$kind
+cp -- "$1" "$new"  # only the administrator can change this one
+python3 -I -c '
+import os, sys, urllib.request
+os.setgroups([]); os.setgid(65534); os.setuid(65534)  # nobody, while it is online
+with urllib.request.urlopen(sys.argv[1], timeout=30) as answer:
+    sys.stdout.write(answer.read(65536).decode())
+' "@RELEASES@/v$2/SHA256SUMS" >"$work/sums" 2>/dev/null || no 5 "GitHub didn't send the release's checksums."
+(cd "$work" && sha256sum --check --status --ignore-missing sums) || no 3 "This isn't the file of Din's release."
 case $kind in
-rpm)
-    [ "$(rpm -qp --queryformat '%{NAME}' "$new" 2>/dev/null)" = @COMMAND@ ] || older
-    rpm -U --test --nodeps --nosignature "$new" >/dev/null 2>&1 || older  # refuses the same or an older one
+rpm)  # refuses the same or an older one
+    said=$(rpm -U --test --nodeps --nosignature "$new" 2>&1) || no 4 "$said"
     dnf install -y "$new"
     ;;
 deb)
-    [ "$(dpkg-deb --field "$new" Package)" = @COMMAND@ ] || older
-    dpkg --compare-versions "$(dpkg-deb --field "$new" Version)" gt "$(dpkg-query --show --showformat '${Version}' @COMMAND@)" || older
+    dpkg --compare-versions "$2" gt "$(dpkg-query --show --showformat '${Version}' @COMMAND@)" ||
+        no 4 "This isn't a newer Din."
     chmod 755 "$work"  # apt reads it as a user of its own
     DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=120 install -y "$new"
     ;;
-*) echo "Din wasn't installed from a package." >&2; exit 2 ;;
 esac

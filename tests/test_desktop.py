@@ -245,8 +245,10 @@ def installed(tmp_path, monkeypatch):
 def test_a_package_can_update_itself(installed, monkeypatch, kind):
     installed.write_text(f"{kind}\n")
     assert desktop.installed_as() == kind and desktop.can_update_itself()
-    monkeypatch.setattr(desktop, "which", lambda _name: None)  # nothing to ask for the password with
-    assert not desktop.can_update_itself()
+    tool = {"rpm": "dnf", "deb": "apt-get"}[kind]
+    for missing in ("pkexec", tool):  # openSUSE has no dnf
+        monkeypatch.setattr(desktop, "which", lambda name, missing=missing: None if name == missing else name)
+        assert not desktop.can_update_itself()
 
 
 def test_an_image_based_system_updates_din_itself(installed, monkeypatch):

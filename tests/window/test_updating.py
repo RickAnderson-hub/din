@@ -155,7 +155,7 @@ def test_a_package_is_installed_by_the_system(din, dialog, release, monkeypatch,
     monkeypatch.setattr(desktop, "version_on_disk", lambda: "9.0.0")
     press(din, dialog, "Download and _Install")
     din.wait(lambda: updating.installed or dialog.updating is None)
-    assert asked.read_text().split() == [desktop.UPDATER, release.sum]
+    assert asked.read_text().split() == [desktop.UPDATER, "9.0.0"]
     if result:
         says(din, dialog, result)
     assert bool(updating.installed) == (not result) and not list((tmp_path / "cache").iterdir())

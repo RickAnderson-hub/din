@@ -8,6 +8,7 @@ ids.set('APP_ID', app_id)
 ids.set('OBJECT_PATH', object_path)
 ids.set('COMMAND', command)
 ids.set('COMMAND_PATH', bindir / command)
+ids.set('RELEASES', 'https://github.com/taara-apps/din/releases/download')
 ids.set('UPDATER', prefix / 'libexec' / command + '-update')
 
 desktop_file = i18n.merge_file(

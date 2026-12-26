@@ -129,7 +129,8 @@ def can_update_itself() -> bool:
     if kind == "appimage":  # not one that was unpacked
         return Path(APPIMAGE).name != "AppRun" and os.access(Path(APPIMAGE).parent, os.W_OK)
     if kind in ("rpm", "deb"):  # an image-based system (Silverblue) has its own way
-        return os.path.exists(UPDATER) and bool(which("pkexec")) and not os.path.exists("/run/ostree-booted")
+        tools = ("pkexec", {"rpm": "dnf", "deb": "apt-get"}[kind])
+        return os.path.exists(UPDATER) and all(map(which, tools)) and not os.path.exists("/run/ostree-booted")
     return False
 
 

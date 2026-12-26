@@ -28,7 +28,8 @@ same checksums (`vendor.py`), with their licences next to them (or in
 PyYAML come from the system because their builds fit a single Python version.
 
 Asked for politely (installed by default; Din copes without them): `polkit` (`pkexec` in the deb),
-for the password when Din installs its own update, a desktop portal and
+for the password when Din installs its own update, `ca-certificates` in the deb, to know GitHub,
+a desktop portal and
 a keyring. The ones a desktop already has are enough.
 
 On KDE, the deb leaves out `evolution-data-server`: Debian's and Ubuntu's asks for GNOME

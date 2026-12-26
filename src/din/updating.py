@@ -5,7 +5,7 @@
 from Din's own release on GitHub and is checked against the release's checksums. A new
 AppImage then takes the old one's place. The RPM and the deb belong to the system, so a
 small program of the package installs them as the administrator (data/update.in), after the
-system's password window."""
+system's password window. It believes nothing Din says, and checks the file itself."""
 
 from __future__ import annotations
 
@@ -124,7 +124,7 @@ class Updating:
             return
         try:
             program = Gio.Subprocess.new(
-                ["pkexec", desktop.UPDATER, str(self._file), self._sum],
+                ["pkexec", desktop.UPDATER, str(self._file), self._update.version],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE,
             )
         except GLib.Error as e:
