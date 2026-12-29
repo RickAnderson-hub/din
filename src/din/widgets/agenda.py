@@ -19,6 +19,7 @@ from .style import color_css_class
 from .tasks import task_row
 
 DAYS = 30
+KEEP_SECONDS = 60  # its rows, once another view is shown
 BUILD_SECONDS = 0.012  # time spent building rows before letting the window draw
 
 
@@ -65,6 +66,7 @@ class AgendaView(Gtk.ScrolledWindow):
         # date -> (what the day shows, its section widget, its event rows)
         self._days: dict[date, tuple[tuple, Gtk.Widget, list[Gtk.ListBoxRow]]] = {}
         self._occs: list[Occurrence] = []
+        self._letting_go = 0  # the timer that drops the rows of a view no longer shown
         self._generation = 0  # of set_occurrences calls, to stop building for older ones
         self._box = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
@@ -101,6 +103,31 @@ class AgendaView(Gtk.ScrolledWindow):
 
     def set_selected(self, keys) -> None:
         pass  # the focused row is the selection; its focus ring shows it
+
+    def left(self, away: bool) -> None:
+        """Another view is shown (or this one is again). Rows take a lot of memory,
+        so they aren't kept for long; coming back builds them again."""
+        if self._letting_go:
+            GLib.source_remove(self._letting_go)
+            self._letting_go = 0
+        if away and self._days:
+            self._letting_go = GLib.timeout_add_seconds(KEEP_SECONDS, self._drop_rows)
+
+    def _drop_rows(self) -> bool:
+        self._letting_go = 0
+        self._generation += 1  # stops building the rest
+        self._occs, self._days, self._rows = [], {}, []
+        self._remove_sections(set())
+        self.host.trimmer.soon()
+        return GLib.SOURCE_REMOVE
+
+    def _remove_sections(self, kept: set[Gtk.Widget]) -> None:
+        child = self._box.get_first_child()
+        while child:
+            following = child.get_next_sibling()
+            if child not in kept:
+                self._box.remove(child)
+            child = following
 
     def set_occurrences(self, occs: list[Occurrence]) -> None:
         self._occs = occs
@@ -149,13 +176,7 @@ class AgendaView(Gtk.ScrolledWindow):
                     tasks_by_day.get(d, []),
                 )
             )
-        kept = {day[1] for _d, _shown, day, _o, _t in todo if day}
-        child = self._box.get_first_child()
-        while child:
-            following = child.get_next_sibling()
-            if child not in kept:
-                self._box.remove(child)
-            child = following
+        self._remove_sections({day[1] for _d, _shown, day, _o, _t in todo if day})
         self._stack.set_visible_child_name("list" if todo else "empty")
         self._generation += 1
         self._build(self._generation, todo, None)

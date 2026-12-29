@@ -87,7 +87,7 @@ NO_RULE = {
 }
 
 
-@dataclass
+@dataclass(slots=True)  # there can be thousands: this takes a quarter of the memory
 class Event:
     title: str
     start: datetime  # local wall-clock time (naive); all-day events use midnight
@@ -258,14 +258,14 @@ class Task:
         return self.due.date() if isinstance(self.due, datetime) else self.due
 
 
-@dataclass(eq=False)
+@dataclass(eq=False, slots=True)
 class Occurrence:
     """One concrete instance of an event (a recurring event has many)."""
 
     event: Event
     start: datetime
     end: datetime
-    rid: Any = None  # recurrence id of this instance (ICalGLib.Time), None if not recurring
+    rid: Any = None  # recurrence id of this instance (see ical.rid_time), None if not recurring
     color: str = DEFAULT_COLOR  # resolved display color
 
     @property

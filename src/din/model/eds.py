@@ -339,9 +339,9 @@ class Expansion:
     """A repeating event's instances in one year, sorted by start."""
 
     starts: list[datetime]
-    # (start, end, recurrence id, its time_key): the key is worked out once here, not
+    # (start, end, recurrence id (see ical.small_rids), its time_key): the key is worked out once here, not
     # each time a view asks (it's what edited occurrences are matched by)
-    instances: list[tuple[datetime, datetime, I.Time, int]]
+    instances: list[tuple[datetime, datetime, I.Time | tuple, int]]
     longest: timedelta  # the longest instance
 
     @classmethod
@@ -349,7 +349,8 @@ class Expansion:
         # A day more on each side, so instances right at the year's edges aren't missed.
         first, last = datetime(year, 1, 1) - timedelta(days=1), datetime(year + 1, 1, 2)
         try:
-            instances = sorted(ical.instances(comp, first, last, resolve), key=lambda inst: inst[0])
+            found = sorted(ical.instances(comp, first, last, resolve), key=lambda inst: inst[0])
+            instances = ical.small_rids(comp, found)
         except Exception as e:  # one event Din can't work out mustn't take the others with it
             _report_bad(comp, e)
             instances = []
@@ -1899,7 +1900,7 @@ class Backend(GObject.Object):
             comp = ical.component_from_event(edited, base, me=me)
             if scope == Scope.THIS:
                 ical.strip_recurrence(comp)
-            ical.set_recurrence_id(comp, occ.rid)
+            ical.set_recurrence_id(comp, ical.rid_time(occ.rid))
             mod = MOD_TYPES[scope]
         if scope == Scope.FUTURE and occ.is_instance:
             return self._plan_split(occ, comp, cal, tzids)
@@ -1943,13 +1944,13 @@ class Backend(GObject.Object):
         """Does its series begin with occ?"""
         cal, kind = self.calendars[occ.event.calendar], I.PropertyKind.DTSTART_PROPERTY
         start, _tzid = ical.prop_time(self.series(occ).raw, kind, cal.resolve_zone)
-        return start is not None and ical.time_key(start) == ical.time_key(occ.rid)
+        return start is not None and ical.time_key(start) == ical.time_key(ical.rid_time(occ.rid))
 
     def _plan_split(self, occ: Occurrence, comp: I.Component, cal: Calendar, tzids: list[str]):
         """This and the following occurrences become an event of their own. Done in two
         steps here, not by the calendar, so that its UID is known."""
         master, client, uid = self.series(occ).raw.clone(), cal.client, occ.event.uid
-        rid, batch, changed = occ.rid, self.batch([cal.uid]), self._changed_from(occ)
+        rid, batch, changed = ical.rid_time(occ.rid), self.batch([cal.uid]), self._changed_from(occ)
 
         def op() -> str:
             now = datetime.now()
@@ -2004,14 +2005,14 @@ class Backend(GObject.Object):
         if scope == Scope.ALL:
             rid, mod = None, ECal.ObjModType.ALL
         else:
-            rid, mod = ical.rid_string(occ.rid), MOD_TYPES[scope]
+            rid, mod = ical.rid_string(ical.rid_time(occ.rid)), MOD_TYPES[scope]
         if scope == Scope.FUTURE:
             return lambda: self._cut_series(cal, uid, rid, changed)
         return lambda: client.remove_object_sync(uid, rid, mod, FLAGS, None)
 
     def _changed_from(self, occ: Occurrence) -> list[str]:
         """The occurrences changed on their own from occ on, by recurrence id."""
-        cal, key, found = self.calendars[occ.event.calendar], ical.time_key(occ.rid), []
+        cal, key, found = self.calendars[occ.event.calendar], ical.time_key(ical.rid_time(occ.rid)), []
         for comp in cal.components(occ.event.uid):
             rid, _tzid = ical.prop_time(comp, I.PropertyKind.RECURRENCEID_PROPERTY, cal.resolve_zone)
             if rid is not None and not rid.is_null_time() and ical.time_key(rid) >= key:
@@ -2041,23 +2042,24 @@ class Backend(GObject.Object):
                 shown = occ.event.clone(start=occ.start, end=occ.end)
                 one = ical.component_from_event(shown, master.raw, me=cal.email or None)
                 ical.strip_recurrence(one)
-                ical.set_recurrence_id(one, occ.rid)
+                ical.set_recurrence_id(one, ical.rid_time(occ.rid))
             return lambda: self._deleted(cal, [one], occ.event.uid, one=True, changed=changed)
         # This and following: a series of its own, that begins here as the rule has it
         # (not as this occurrence was changed), with the later changed occurrences.
-        start = ical.to_local(occ.rid)
-        first = Occurrence(master, start, start + master.duration, occ.rid)
+        at = ical.rid_time(occ.rid)
+        start = ical.to_local(at)
+        first = Occurrence(master, start, start + master.duration, at)
         rest = master.clone(start=first.start, end=first.end)
         self._move_series(first, rest, whole=False)
         comp = ical.component_from_event(rest, master.raw, me=cal.email or None)
-        ical.set_recurrence_id(comp, occ.rid)
-        raw, key = master.raw.clone(), ical.time_key(occ.rid)
+        ical.set_recurrence_id(comp, at)
+        raw, key = master.raw.clone(), ical.time_key(at)
 
         def keep() -> Deleted:
             now = datetime.now()
             if ical.too_many(raw, now, now + timedelta(days=366)):
                 raise GLib.Error("This event repeats too often to split")
-            future = ical.split_series(comp, occ.rid, raw, cal.resolve_zone)
+            future = ical.split_series(comp, at, raw, cal.resolve_zone)
             comps = [future]
             for other in stored:
                 rid, _tzid = ical.prop_time(other, I.PropertyKind.RECURRENCEID_PROPERTY, cal.resolve_zone)

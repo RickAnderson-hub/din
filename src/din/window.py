@@ -18,6 +18,7 @@ from .config import Config
 from .drops import Drop, Drops
 from .i18n import N_, _, ngettext, pgettext
 from .layout import Change, align_starts, same_length, space_evenly
+from .memory import Trimmer
 from .model import accounts, ical, repeat
 from .model.accounts import Account, Accounts, Problem, Report
 from .model.dates import as_date, date_format, fmt_day, month_first
@@ -260,6 +261,7 @@ class Window(Adw.ApplicationWindow):
         self._event_popover: Gtk.Popover | None = None
         self._big_imports: list = []  # imports showing the progress row, in the order they run
         self.narrow = False  # below 550sp: month dots and the day's events listed underneath
+        self.trimmer = Trimmer()
         self.views = {
             "day": TimeGridView(self, "day"),
             "week": TimeGridView(self, "week"),
@@ -614,6 +616,7 @@ class Window(Adw.ApplicationWindow):
             if start.date() <= as_date(self.target) < end.date():
                 self.current = as_date(self.target)
         self.config["view"] = self.mode
+        self.views["agenda"].left(self.mode != "agenda")
         self.refresh()
         self.view().grab_focus()
 
@@ -786,6 +789,7 @@ class Window(Adw.ApplicationWindow):
         self.calendar.select(self.current)
         self.update_actions()
         self._refresh_day_list()
+        self.trimmer.soon()
 
     def task_marks(self, start: datetime, end: datetime, at_time: bool = False) -> list[TaskMark]:
         """Open tasks due between two times, for the views to show among the events.

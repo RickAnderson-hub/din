@@ -162,3 +162,19 @@ def test_a_hidden_agenda_leaves_a_narrow_window_narrow(din):
         widths[mode] = window.toasts.get_width()
     resize(*before)
     assert widths == {"day": 360, "agenda": 360, "month": 360}
+
+
+def test_the_agenda_drops_its_rows_when_left_and_builds_them_again(din, monkeypatch):
+    monkeypatch.setattr("din.widgets.agenda.KEEP_SECONDS", 1)
+    din.add("Lunch", NOON)
+    stack = din.window.stack
+    stack.set_visible_child_name("agenda")
+    agenda = din.window.view()
+    din.wait(lambda: agenda._rows)
+    stack.set_visible_child_name("week")
+    stack.set_visible_child_name("agenda")  # back in time: they stay
+    assert not agenda._letting_go and agenda._rows
+    stack.set_visible_child_name("week")
+    din.wait(lambda: not agenda._rows and agenda._box.get_first_child() is None)
+    stack.set_visible_child_name("agenda")
+    din.wait(lambda: agenda._rows)

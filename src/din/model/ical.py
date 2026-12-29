@@ -773,6 +773,28 @@ def split_series(comp: I.Component, rid: I.Time, master: I.Component, resolve: R
     return future
 
 
+def small_rids(comp: I.Component, found: list[tuple]) -> list[tuple]:
+    """What instances() gave for comp, with each recurrence id as (its text, its zone),
+    see rid_time. A libical time takes 400 bytes, and there can be hundreds of thousands."""
+    # Extra dates (RDATE) can be in another time zone than the series: keep those whole.
+    if not found or comp.get_first_property(I.PropertyKind.RDATE_PROPERTY) is not None:
+        return found
+    first = found[0][2]
+    zone = None if first.is_date() or first.is_utc() else first.get_timezone()
+    return [(start, end, (rid.as_ical_string(), zone), key) for start, end, rid, key in found]
+
+
+def rid_time(rid: I.Time | tuple[str, I.Timezone | None]) -> I.Time:
+    """An Occurrence's recurrence id as a libical time."""
+    if not isinstance(rid, tuple):
+        return rid
+    text, zone = rid
+    t = I.Time.new_from_string(text)
+    if zone is not None:
+        t.set_timezone(zone)
+    return t
+
+
 def rid_string(rid: I.Time) -> str:
     return rid.as_ical_string()
 

@@ -268,6 +268,28 @@ def test_fast_forward_keeps_skipped_and_extra_dates():
     assert datetime(2026, 10, 14, 9) not in starts and datetime(2026, 10, 20, 15) in starts
 
 
+@pytest.mark.parametrize("extra", ["", "RDATE;TZID=Europe/Paris:20261020T150000\r\n"])
+@pytest.mark.parametrize("kind", TIMES)
+def test_small_recurrence_ids_stand_for_the_same_times(kind, extra):
+    """Also at a time that daylight saving skips, and an extra date in another time zone."""
+
+    def looks(rid):
+        zone = rid.get_timezone()
+        return rid.as_ical_string(), rid.is_date(), rid.is_utc(), zone and zone.get_tzid(), ical.time_key(rid)
+
+    comp = _series("FREQ=DAILY", TIMES[kind], extra)
+    skipped = _series(
+        "FREQ=DAILY",
+        ("DTSTART;TZID=America/Toronto:20260101T023000", "DTEND;TZID=America/Toronto:20260101T033000"),
+    )
+    for series in (comp, skipped):
+        found = ical.instances(series, datetime(2026, 1, 1), datetime(2027, 1, 1), ical.builtin_zone)
+        small = ical.small_rids(series, found)
+        assert len(small) == len(found) > 50
+        assert [looks(ical.rid_time(rid)) for _s, _e, rid, _key in small] == [looks(f[2]) for f in found]
+        assert extra or isinstance(small[0][2], tuple)
+
+
 def test_place_roundtrip():
     ev = Event(
         "Dinner",

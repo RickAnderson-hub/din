@@ -382,6 +382,7 @@ src/din/
   frozen.py       the question when the open one doesn't answer
   notify.py       the notifications, and the list of the coming ones
   desktop.py      .desktop entry, icon, start at login
+  memory.py       hands freed memory back to the system once Din is left alone
   config.py       preferences, in GSettings (schema in data/)
   i18n.py         gettext setup (po/ has the translations)
   changes.py      saving changes, undo and redo
