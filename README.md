@@ -274,7 +274,7 @@ Din is tested with a calendar of about 8,500 events: ten years of history, 150 r
 - **One-off events** are kept sorted by start time, so finding a week's events doesn't look at all of them. Changing a few events changes only their places in that order, and the days with events are kept unless an event moved to another time or color.
 - **Guest lists** are read only when needed (opening an event, an invitation's answer), not for every event at startup.
 - **Drawing:** text is laid out once and reused between frames; settings, colors, opening-hours warnings and screen reader descriptions are kept between frames rather than worked out for every event in every frame. The sidebar month reuses its widgets instead of making new ones.
-- **The Agenda** only rebuilds the days whose events changed. A long agenda shows its first days at once and builds the rest between frames, and so do search results.
+- **The Agenda** only rebuilds the days whose events changed. A long agenda shows its first events at once, builds a few screens between frames, and the rest as you scroll. Search results are built between frames too.
 - **Imports** go in 200 events at a time and are written to the file once, and calendar files are read and written in the background.
 
 Threads don't help here: expanding repeating events calls back into Python for every occurrence, so with Python's global lock more threads are slower, not faster (measured: 2 threads 1.3× slower, 12 threads 9×). Din uses the hardware by doing less work, doing it ahead while idle, and leaving compositing to GTK's GPU renderer.
@@ -366,7 +366,7 @@ src/din/
     preferences.py  the Preferences window; datapage.py and workhours.py are pages of it
     welcome.py      the first start, and Bring Calendars Over
     countdowns.py, templates.py
-    ink.py          the chosen toggle or row, whose background flows to the next
+    ink.py          the chosen toggle, row or week, whose background flows to the next
     motion.py       how pages slide and events glide
     swipe.py        swiping sideways to the next or previous page
     draw.py         drawing helpers; fonts and colors read from libadwaita style classes

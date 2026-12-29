@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """The chosen one's background flows to the next one like a drop, as in Panna and Raag:
-around a list with a sidebar's style, or a group of toggles.
+around a list with a sidebar's style, a group of toggles, or the weeks of a small month.
 
 Each edge of the drop has a spring of its own that never goes past the end. The edges in
 front are quicker than those behind, so the drop stretches on the way, and gets thinner.
@@ -67,9 +67,14 @@ class Ink(Gtk.Overlay):
 
     __gtype_name__ = "DinInk"
 
-    def __init__(self, child: Gtk.Widget | None = None, **kwargs):
+    def __init__(self, child: Gtk.Widget | None = None, told: bool = False, **kwargs):
+        """told: choose() says which one is chosen, as the child isn't a list or a group of
+        toggles. Its background is light, so its text keeps its color."""
         super().__init__(**kwargs)
         self.add_css_class("ink")
+        self._told, self._choice = told, None
+        if told:
+            self.add_css_class("under")
         # Never seen: they only know the colors, in light and dark (style.css).
         self._ink, self._on_ink = (Gtk.Box(css_classes=[c], visible=False) for c in ("ink-color", "ink-on"))
         self.add_overlay(self._ink)
@@ -98,12 +103,23 @@ class Ink(Gtk.Overlay):
             self._looking = True
             GLib.idle_add(self._look_now, priority=GLib.PRIORITY_HIGH_IDLE)
 
+    def choose(self, widget: Gtk.Widget | None, flow: bool = True) -> None:
+        """This one is chosen now. Without flowing, if all around it changed too."""
+        self._choice = widget.weak_ref() if widget is not None else None
+        if flow:
+            self.look()
+        else:
+            self._on = self._choice
+            self._rest()
+
     def _look_now(self) -> bool:
         self._looking = False
         self._go()
         return GLib.SOURCE_REMOVE
 
     def _chosen(self) -> Gtk.Widget | None:
+        if self._told:
+            return self._choice and self._choice()
         child = self.get_child() and self.get_child().get_first_child()
         while child is not None and not child.get_state_flags() & CHOSEN:
             child = child.get_next_sibling()
@@ -167,14 +183,22 @@ class Ink(Gtk.Overlay):
     def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
         clock = self.get_frame_clock()
         drop = self._drop(clock.get_frame_time() / 1e6) if self._flowing and clock else None
-        Gtk.Overlay.do_snapshot(self, snapshot)
         if drop is None:
+            Gtk.Overlay.do_snapshot(self, snapshot)
             return
         x, y, x2, y2 = drop
         place = Graphene.Rect().init(x, y, max(x2 - x, 1), max(y2 - y, 1))
-        toggles = isinstance(self.get_child(), Adw.ToggleGroup)
         shape = Gsk.RoundedRect()
-        shape.init_from_rect(place, place.get_height() / 2 if toggles else 8)
+        shape.init_from_rect(
+            place, 8 if isinstance(self.get_child(), Gtk.ListBox) else place.get_height() / 2
+        )
+        if self._told:
+            snapshot.push_rounded_clip(shape)
+            snapshot.append_color(self._ink.get_color(), place)
+            snapshot.pop()
+            Gtk.Overlay.do_snapshot(self, snapshot)
+            return
+        Gtk.Overlay.do_snapshot(self, snapshot)
         # The rows again inside the drop, all in the color that goes on ink.
         snapshot.push_rounded_clip(shape)
         snapshot.append_color(self._ink.get_color(), place)

@@ -411,6 +411,8 @@ checkbutton > check { transition: all 350ms cubic-bezier(0.215, 0.61, 0.355, 1);
 checkbutton > check:not(:checked):not(:indeterminate) { -gtk-icon-transform: scale(0.5); }
 .ink-color { color: var(--accent-bg-color); }
 .ink-on { color: var(--accent-fg-color); }
+.ink.under > .ink-color { color: var(--taara-tint); }
+.ink.flowing .week.selected { background: none; }
 .ink row:selected, .ink toggle:checked, .ink.flowing row, .ink.flowing toggle { transition: none; }
 .ink.flowing row:selected, .ink.flowing toggle:checked { background-color: transparent; color: inherit; }
 

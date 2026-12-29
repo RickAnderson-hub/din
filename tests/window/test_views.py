@@ -207,6 +207,26 @@ def test_the_chosen_view_flows_to_the_next_one(din):
     din.wait(lambda: not ink._flowing, 3)
 
 
+def test_the_small_months_week_flows_to_the_next_one(din):
+    small = din.window.calendar
+    ink = small._ink
+    din.window.stack.set_visible_child_name("week")
+    din.window.go_to(date(2027, 3, 10))
+    din.wait(lambda: not ink._looking and not ink._flowing)
+    din.window.go_to(date(2027, 3, 24))
+    din.wait(lambda: ink._steps)
+    [step] = ink._steps
+    [band] = [row for row, _n, _b in small._weeks if row.has_css_class("selected")]
+    assert step.by[1] == step.by[3] == -2 * band.get_height()  # two weeks down
+    din.wait(lambda: not ink._flowing, 3)
+    din.window.go_to(date(2027, 5, 5))  # another month: at once
+    din.settle()
+    assert not ink._flowing and ink._on().has_css_class("selected")
+    small._move(1)  # a month without the week that's shown
+    din.settle()
+    assert ink._on is None and not ink._flowing
+
+
 def test_the_page_turns(din):
     turner, stack = din.window.turner, din.window.stack
     stack.set_visible_child_name("week")

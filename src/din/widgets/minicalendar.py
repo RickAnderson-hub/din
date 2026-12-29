@@ -16,6 +16,7 @@ from gi.repository import Gdk, Gtk, Pango
 from ..i18n import _
 from ..model.dates import fmt_day
 from .draw import month_weeks, row_week_number, week_start
+from .ink import Ink
 
 WEEKS = 6  # rows a month can need; the ones it doesn't are hidden
 
@@ -57,7 +58,8 @@ class MiniCalendar(Gtk.Box):
         keys.connect("key-pressed", self._on_key)
         self.add_controller(keys)
         self._rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.append(self._rows)
+        self._ink = Ink(self._rows, told=True)
+        self.append(self._ink)
         self.rebuild()
 
     # -- what the window tells it ------------------------------------------------
@@ -113,6 +115,7 @@ class MiniCalendar(Gtk.Box):
         state = (first, start, self._selected, today, frozenset(marked))
         if state == getattr(self, "_state", None):
             return
+        same_month = getattr(self, "_state", (None,))[:2] == state[:2]
         self._state = state
         if not getattr(self, "_weeks", None):
             self._build()
@@ -123,15 +126,22 @@ class MiniCalendar(Gtk.Box):
         ):  # one letter each, in the locale's language and order
             label.set_label(d.strftime("%a")[:1].upper())
             label.update_property([Gtk.AccessibleProperty.LABEL], [d.strftime("%A")])
+        band = None
         for w, (row, number, buttons) in enumerate(self._weeks):
             week = days[7 * w : 7 * w + 7]
             row.set_visible(w < weeks)
-            (row.add_css_class if self._selected in week else row.remove_css_class)("selected")
+            if self._selected in week:
+                band = row
+                row.add_css_class("selected")
+            else:
+                row.remove_css_class("selected")
             n = row_week_number(week[0])
             number.set_label(str(n))
             number.update_property([Gtk.AccessibleProperty.LABEL], [_("Week {n}").format(n=n)])
             for button, d in zip(buttons, week, strict=False):
                 self._show_day(button, d, d in marked, today)
+        if self._week_numbers:
+            self._ink.choose(band, flow=same_month)  # in another month, it's there at once
 
     def _show_day(self, button: Gtk.Button, d: date, has_events: bool, today: date) -> None:
         button.day = d
