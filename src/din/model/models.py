@@ -316,6 +316,13 @@ def overlaps(start: datetime, end: datetime, range_start: datetime, range_end: d
     return start < range_end and (end > range_start or start >= range_start)
 
 
+DAY = timedelta(days=1)
+
+
 def sort_occurrences(occs: list[Occurrence]) -> list[Occurrence]:
-    occs.sort(key=lambda o: (not o.is_banner, o.start, -(o.end - o.start).total_seconds(), o.event.title))
+    def place(o: Occurrence) -> tuple:  # as is_banner, but the length is worked out once
+        length = o.end - o.start
+        return not (o.event.all_day or length >= DAY), o.start, -length, o.event.title
+
+    occs.sort(key=place)
     return occs

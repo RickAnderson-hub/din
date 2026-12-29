@@ -5,6 +5,7 @@
 calendars, through the same code. Run via tests/run-eds-tests.sh."""
 
 import os
+import random
 import re
 import threading
 from dataclasses import replace
@@ -17,10 +18,11 @@ if not os.environ.get("DIN_EDS_TEST"):
     pytest.skip("needs a private EDS session: run tests/run-eds-tests.sh", allow_module_level=True)
 
 from din.model import ical
-from din.model.eds import SHARED_PREFIX, Backend, ChangedError, LocalCalendar
+from din.model.eds import SHARED_PREFIX, Backend, ChangedError, LocalCalendar, TimeIndex
 from din.model.models import Event, Freq, Scope, Task, days_covered
 
 from gi.repository import ECal, Gio, GLib  # isort: skip  (din.model.eds asks for the right versions)
+from gi.repository import ICalGLib as I  # isort: skip
 
 RANGE = (datetime(2026, 9, 1), datetime(2026, 12, 1))
 
@@ -1672,6 +1674,51 @@ def test_changing_one_event_works_out_only_its_own_days(backend):
     assert first.event.uid not in cal.event_days and len(cal.event_days) == 4
     backend.busy_days(2026)
     assert len(cal.event_days) == 5
+
+
+def test_the_index_follows_every_change(backend):
+    """Changing a few events changes the index and the busy days that are kept. They have to be
+    what they'd be worked out from nothing."""
+    cal = new_calendar(backend, "file", "Index", "#3584e4")
+    pick = random.Random(5)
+
+    def comp(uid: str, rid: datetime | None = None):
+        start = datetime(2026, 1, 1) + timedelta(days=pick.randint(-40, 400), hours=pick.randint(0, 4))
+        length = timedelta(hours=pick.choice((0, 1, 1, 1, 30, 24 * 9)))
+        lines = [f"UID:{uid}", f"DTSTART:{start:%Y%m%dT%H%M%S}", f"DTEND:{start + length:%Y%m%dT%H%M%S}"]
+        lines.append(f"SUMMARY:{pick.choice('abc')}")
+        if pick.random() < 0.3:
+            lines.append("COLOR:#e62d42")
+        if rid:
+            lines.append(f"RECURRENCE-ID:{rid:%Y%m%dT%H%M%S}")
+        elif pick.random() < 0.3:
+            lines.append("RRULE:FREQ=WEEKLY;COUNT=9")
+        return I.Component.new_from_string("\r\n".join(["BEGIN:VEVENT", *lines, "END:VEVENT", ""]))
+
+    backend._store(cal, [comp(f"e{n}") for n in range(60)])
+    for _round in range(150):
+        for year in (2025, 2026, 2027):
+            backend.busy_days(year)
+        index = cal.time_index()
+        uids = [f"e{pick.randint(0, 80)}" for _ in range(pick.randint(1, 4))]
+        if pick.random() < 0.3:
+            backend._forget(cal, [ECal.ComponentId.new(uid, None) for uid in uids])
+        else:
+            rid = datetime(2026, 5, 5, 9) if pick.random() < 0.2 else None
+            backend._store(cal, [comp(uid, rid) for uid in dict.fromkeys(uids)])
+        assert cal.index is index  # not built again
+        fresh = TimeIndex.of(cal.items)
+        assert index.starts == fresh.starts == [ev.start for ev in index.events]
+        for kept, want in (
+            (index.events, fresh.events),
+            (index.long, fresh.long),
+            (index.groups, fresh.groups),
+        ):
+            assert sorted(map(id, kept)) == sorted(map(id, want))
+        for year, (_color, days) in cal.busy.items():
+            assert days == backend._busy_of(cal, year)
+    backend._store(cal, [comp(f"new{n}") for n in range(60)])
+    assert cal.index is None  # many: built again when it's needed
 
 
 def test_busy_days_after_one_occurrence_is_reported_gone(backend):

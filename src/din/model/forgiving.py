@@ -197,14 +197,19 @@ RULES = [
     (rf"(\b{TODAY},?\s+)((1[0-2]|[1-9])){END}", "at {3}"),
     (rf"(^|\s)(@\s*(1[0-2]|[1-9])){END}", "at {3}"),
 ]
-RULES = [(re.compile(pattern), becomes) for pattern, becomes in RULES]
+
+
+@cache
+def _rules() -> list:
+    """Ready to use: when something is typed first, not at every start."""
+    return [(re.compile(pattern), becomes) for pattern, becomes in RULES]
 
 
 def forgive(text: str, lower: str) -> tuple[str, str, list[tuple[int, int]]]:
     """The text as it was probably meant, the same in small letters, and for each character
     which ones of the typed text it stands for. lower: text in small letters, as long as text."""
     spans = [(i, i + 1) for i in range(len(text))]
-    for pattern, becomes in RULES:
+    for pattern, becomes in _rules():
         at = 0
         while m := pattern.search(lower, at):
             start, end = m.span(2)

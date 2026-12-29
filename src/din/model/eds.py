@@ -22,10 +22,10 @@ import sys
 import threading
 import traceback
 import uuid
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from calendar import isleap
 from collections import defaultdict
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
@@ -66,6 +66,7 @@ GATHER_MS = 50  # changes reported this close together are shown at once
 EXPANDED_YEARS = 6  # years of instances kept per repeating event
 PREFETCH_SLICE_US = 6000  # idle work in slices this long, so drawing never waits for it
 LONG_EVENT = timedelta(days=7)  # events at least this long are checked one by one
+FEW_EVENTS = 50  # so many changed at once are changed in the index, more build it again
 IMPORT_BATCH = 200  # events sent to the calendar service at once when importing
 SUBSCRIPTION_REFRESH_MINUTES = 24 * 60  # subscriptions are refreshed daily
 SHARED_PREFIX = "din-"  # Evolution's IDs for Din's own calendars, as GNOME sees them
@@ -175,6 +176,38 @@ class Calendar:
         """Forget what was worked out from all the items together."""
         self.index = self.tasks = self.titles = self.texts = None
         self.busy.clear()
+
+    @contextmanager
+    def changing(self, uids: set[str]) -> Iterator[None]:
+        """Around changing the items of these events. A few are changed in the index too, not
+        built again from thousands; and the busy days stay if no event is on another day."""
+        index = self.index if len(uids) <= FEW_EVENTS else None
+        places, before, busy = {}, {}, dict(self.busy)
+        if index is not None:
+            before = {uid: _day_and_color(self.items.get(uid)) for uid in uids}
+            places = {uid: index.take(self.items[uid]) for uid in uids if uid in self.items}
+        self.items_changed()
+        for uid in uids:
+            self.event_changed(uid)
+        yield
+        if index is None or None in places.values():
+            return
+        for uid in [*reversed(places), *(uids - places.keys())]:  # as they were taken, the other way round
+            if group := self.items.get(uid):
+                index.put(group, places.get(uid))
+        self.index = index
+        years: set[int] = set()
+        for uid in uids:
+            after = _day_and_color(self.items.get(uid))
+            if after != before[uid]:
+                for at in (before[uid], after):
+                    if at is REPEATS:
+                        return
+                    if at is not None:
+                        years.update(range(at[0].year, at[1].year + 1))
+            elif after is REPEATS:
+                return
+        self.busy.update((year, days) for year, days in busy.items() if year not in years)
 
     def clear(self) -> None:
         """Forget everything in it, to read it again."""
@@ -326,7 +359,7 @@ class Expansion:
     def overlapping(self, start: datetime, end: datetime):
         # Only instances starting within longest before start can reach into the range.
         first = bisect_left(self.starts, start - self.longest)
-        last = bisect_left(self.starts, end)
+        last = bisect_left(self.starts, end, first)
         return [inst for inst in self.instances[first:last] if overlaps(inst[0], inst[1], start, end)]
 
 
@@ -338,6 +371,23 @@ class Parsed:
     zone: str  # the local zone their times are in
     entries: list[tuple]  # (uid, rid key or None, component, Event or Task)
     unread: list[I.Component] = field(default_factory=list)
+
+
+REPEATS = "repeats"  # or has changed occurrences: its days aren't one start and end
+
+
+def _one_off(group: dict) -> Event | None:
+    """The event, if it's a single one."""
+    master = group.get(None)
+    return master[1] if len(group) == 1 and master and not master[1].repeats else None
+
+
+def _day_and_color(group: dict | None) -> tuple[datetime, datetime, str | None] | str | None:
+    """What the busy days show of an event."""
+    if not group:
+        return None
+    ev = _one_off(group)
+    return REPEATS if ev is None else (ev.start, ev.end, ev.color)
 
 
 @dataclass
@@ -353,14 +403,45 @@ class TimeIndex:
     def of(cls, items: dict) -> TimeIndex:
         events, long, groups = [], [], []
         for group in items.values():
-            master = group.get(None)
-            if len(group) == 1 and master and not master[1].repeats:
-                ev = master[1]
+            if ev := _one_off(group):
                 (long if ev.end - ev.start >= LONG_EVENT else events).append(ev)
             else:
                 groups.append(group)
         events.sort(key=lambda ev: ev.start)
         return cls([ev.start for ev in events], events, long, groups)
+
+    def take(self, group: dict) -> tuple[list, int] | None:
+        """Take an event out: where it was, or None if it isn't here (then the index can't be kept)."""
+        ev = _one_off(group)
+        if ev is None:
+            kept, item, first = self.groups, group, 0
+        elif ev.end - ev.start >= LONG_EVENT:
+            kept, item, first = self.long, ev, 0
+        else:
+            kept, item, first = self.events, ev, bisect_left(self.starts, ev.start)
+        for i in range(first, len(kept)):
+            if kept[i] is item:
+                del kept[i]
+                if kept is self.events:
+                    del self.starts[i]
+                return kept, i
+            if kept is self.events and self.starts[i] != ev.start:
+                break
+        return None
+
+    def put(self, group: dict, place: tuple[list, int] | None = None) -> None:
+        """place: where it was before it changed, to keep the order of what's at the same time."""
+        ev = _one_off(group)
+        long = ev is not None and ev.end - ev.start >= LONG_EVENT
+        kept, item = (self.groups, group) if ev is None else (self.long if long else self.events, ev)
+        was = place[1] if place and place[0] is kept else None
+        if kept is not self.events:
+            kept.insert(len(kept) if was is None else was, item)
+            return
+        first, last = bisect_left(self.starts, ev.start), bisect_right(self.starts, ev.start)
+        i = was if was is not None and first <= was <= last else last
+        self.events.insert(i, ev)
+        self.starts.insert(i, ev.start)
 
     def events_in(self, start: datetime, end: datetime):
         first = bisect_left(self.starts, start - LONG_EVENT)
@@ -1088,11 +1169,11 @@ class Backend(GObject.Object):
             parsed = self._parse(cal, [entry[2] for entry in parsed.entries] + parsed.unread)
         for comp in parsed.unread:
             cal.unread[comp.get_uid(), ical.rid_string(comp.get_recurrenceid())] = comp
-        for uid, key, comp, item in parsed.entries:
-            cal.unread.pop((uid, ical.rid_string(comp.get_recurrenceid())), None)
-            cal.items[uid][key] = (comp, item)
-            cal.event_changed(uid)
-        cal.items_changed()
+        with cal.changing({entry[0] for entry in parsed.entries}):
+            for uid, key, comp, item in parsed.entries:
+                if cal.unread:
+                    cal.unread.pop((uid, ical.rid_string(comp.get_recurrenceid())), None)
+                cal.items[uid][key] = (comp, item)
         self._queue_changed(cal)
 
     def _forget(self, cal: Calendar, ids) -> None:
@@ -1100,19 +1181,18 @@ class Backend(GObject.Object):
             uid, rid = cid.get_uid(), cid.get_rid()
             for key in [k for k in cal.unread if k[0] == uid and (not rid or k[1] == rid)]:
                 del cal.unread[key]
-            cal.event_changed(uid)
-            cal.items_changed()
-            group = cal.items.get(uid)
-            if group is None:
-                continue
-            if not rid:
-                cal.items.pop(uid, None)
-            else:
-                for key, (comp, _ev) in list(group.items()):
-                    if key is not None and ical.rid_string(comp.get_recurrenceid()) == rid:
-                        group.pop(key)
-                if not group:
+            with cal.changing({uid}):
+                group = cal.items.get(uid)
+                if group is None:
+                    continue
+                if not rid:
                     cal.items.pop(uid, None)
+                else:
+                    for key, (comp, _ev) in list(group.items()):
+                        if key is not None and ical.rid_string(comp.get_recurrenceid()) == rid:
+                            group.pop(key)
+                    if not group:
+                        cal.items.pop(uid, None)
         self._queue_changed(cal)
 
     def _rid_key(self, cal: Calendar, comp: I.Component) -> int:
@@ -1453,7 +1533,7 @@ class Backend(GObject.Object):
         master = group.get(None)  # like _group_occurrences, without making Occurrences
         detached = {k: v for k, v in group.items() if k is not None}
         if master and master[1].repeats:
-            instances = self._instances(cal, master[0], start, end)
+            instances = self._instances(cal, any_ev.uid, master[0], start, end)
             add([(s, e) for s, e, _rid, key in instances if key not in detached], master[1].color)
         elif master and overlaps(master[1].start, master[1].end, start, end):
             add([(master[1].start, master[1].end)], master[1].color)
@@ -1499,7 +1579,7 @@ class Backend(GObject.Object):
                 years = cal.expansions.setdefault(uid, {})
                 if year not in years:
                     first = datetime(year, 1, 1)
-                    self._instances(cal, comp, first, first + timedelta(days=1))
+                    self._instances(cal, uid, comp, first, first + timedelta(days=1))
                 if GLib.get_monotonic_time() > deadline:
                     return GLib.SOURCE_CONTINUE  # the rest next time the main loop is idle
             self._prefetching = 0
@@ -1510,11 +1590,11 @@ class Backend(GObject.Object):
 
     def _group_occurrences(self, cal: Calendar, group: dict, start, end):
         master = group.get(None)
-        detached = {k: v for k, v in group.items() if k is not None}
+        detached = {k: v for k, v in group.items() if k is not None} if len(group) > 1 or not master else {}
         if master and master[1].repeats:
             comp, ev = master
             color = ev.color or cal.color
-            for s, e, rid, key in self._instances(cal, comp, start, end):
+            for s, e, rid, key in self._instances(cal, ev.uid, comp, start, end):
                 if not detached or key not in detached:
                     yield Occurrence(ev, s, e, rid=rid, color=color)
         elif master:
@@ -1525,23 +1605,21 @@ class Backend(GObject.Object):
                 rid, _tzid = ical.prop_time(comp, I.PropertyKind.RECURRENCEID_PROPERTY, cal.resolve_zone)
                 yield Occurrence(ev, ev.start, ev.end, rid=rid, color=ev.color or cal.color)
 
-    def _instances(self, cal: Calendar, comp: I.Component, start: datetime, end: datetime):
+    def _instances(self, cal: Calendar, uid: str, comp: I.Component, start: datetime, end: datetime):
         """A repeating event's instances overlapping [start, end): (start, end, rid, rid's key).
 
         Expanding is slow (it steps through every instance since the first), so
         instances are expanded a year at a time and kept until the event changes.
         """
-        years = cal.expansions.setdefault(comp.get_uid(), {})
-        span = range(start.year, (end - timedelta(microseconds=1)).year + 1)
-        out, seen = [], set()
-        for year in span:
+        years = cal.expansions.setdefault(uid, {})
+        out: list = []
+        for year in range(start.year, (end - timedelta(microseconds=1)).year + 1):
             # Taken out and put back, so the dict's order is least recently used first.
             expansion = years.pop(year, None) or Expansion.of_year(comp, year, cal.resolve_zone)
             years[year] = expansion
-            for inst in expansion.overlapping(start, end):
-                if len(span) == 1 or inst[0] not in seen:  # neighboring years share their edges
-                    seen.add(inst[0])
-                    out.append(inst)
+            if found := expansion.overlapping(start, end):
+                known = {inst[0] for inst in out}  # neighboring years share their edges
+                out += [inst for inst in found if inst[0] not in known] if known else found
         while len(years) > EXPANDED_YEARS:
             del years[next(iter(years))]
         return out
