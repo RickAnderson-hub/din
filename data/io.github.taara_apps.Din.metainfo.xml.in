@@ -18,19 +18,18 @@
       <li>Drag events to move, stretch or copy them, one or several at a time</li>
       <li>Day, week, month and agenda views, and a year view if you want one</li>
       <li>Repeating events, templates for what you add often, and countdowns</li>
+      <li>Find a time when you and your guests are free</li>
       <li>Tasks on the day they’re due, with steps, priorities and reminders</li>
     </ul>
     <p>Stay on time:</p>
     <ul>
       <li>Several reminders for an event, snooze, travel time and when to leave</li>
-      <li>World clocks, a second time zone, and holidays of 250 countries</li>
-      <li>Hijri, Hebrew or Chinese dates beside the usual ones</li>
-      <li>If you turn it on: the forecast, and whether a place is open</li>
+      <li>World clocks, a second time zone, and Hijri, Hebrew or Chinese dates beside the usual ones</li>
+      <li>Holidays of 250 countries and, if you turn it on, the forecast</li>
     </ul>
     <p>Keep what’s yours:</p>
     <ul>
-      <li>Plain .ics files that other calendar apps can open</li>
-      <li>A backup every day, undo, and Recently Deleted for 30 days</li>
+      <li>Plain .ics files that other calendar apps can open, with a backup every day</li>
       <li>iCloud, Nextcloud and other CalDAV servers, and Google or Microsoft 365 through GNOME Settings</li>
       <li>No tracking. Din goes online only for what you add or turn on</li>
     </ul>
@@ -51,61 +50,58 @@
   </keywords>
   <url type="homepage">https://taara-apps.github.io/din/</url>
   <url type="bugtracker">https://github.com/taara-apps/din/issues</url>
+  <url type="help">https://taara-apps.github.io/din/guide.html</url>
+  <url type="faq">https://taara-apps.github.io/din/download.html#troubleshooting</url>
+  <url type="translate">https://github.com/taara-apps/din#translations</url>
+  <url type="contribute">https://github.com/taara-apps/din/blob/main/CONTRIBUTING.md</url>
   <url type="vcs-browser">https://github.com/taara-apps/din</url>
   <url type="donation">https://ko-fi.com/taaraapps</url>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/01-week.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.2.0/data/screenshots/01-week.png</image>
       <caption>Your week, with tasks and the forecast</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/02-quick-add.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.2.0/data/screenshots/02-quick-add.png</image>
       <caption>Type an event in plain words</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/03-month.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.2.0/data/screenshots/03-month.png</image>
       <caption>The month, in the dark style</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/05-event.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.2.0/data/screenshots/05-event.png</image>
       <caption>Places, the weather there, and opening hours</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/04-agenda.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.2.0/data/screenshots/15-find-a-time.png</image>
+      <caption>Times when you and your guests are free</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.2.0/data/screenshots/04-agenda.png</image>
       <caption>What’s next, day by day</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/06-second-calendar.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.2.0/data/screenshots/06-second-calendar.png</image>
       <caption>Hijri dates beside the usual ones</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/07-countdowns.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.2.0/data/screenshots/07-countdowns.png</image>
       <caption>Countdowns to the days that matter</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/11-free-times.png</image>
-      <caption>When you’re free, ready to paste</caption>
-    </screenshot>
-    <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/09-accounts.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.2.0/data/screenshots/09-accounts.png</image>
       <caption>iCloud, Nextcloud and other accounts</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/10-backups.png</image>
-      <caption>A backup every day, easy to restore</caption>
-    </screenshot>
-    <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/12-print.png</image>
-      <caption>Print a day, a week or a month</caption>
-    </screenshot>
-    <screenshot>
-      <image>https://raw.githubusercontent.com/taara-apps/din/v2.1.1/data/screenshots/14-phone.png</image>
+      <image>https://raw.githubusercontent.com/taara-apps/din/v2.2.0/data/screenshots/14-phone.png</image>
       <caption>At home in a narrow window</caption>
     </screenshot>
   </screenshots>
   <launchable type="desktop-id">@APP_ID@.desktop</launchable>
   <provides>
-    <binary>din</binary>
+    <binary>@COMMAND@</binary>
+    <mediatype>text/calendar</mediatype>
   </provides>
   <content_rating type="oars-1.1"/>
   <requires>
@@ -115,10 +111,26 @@
     <control>keyboard</control>
     <control>pointing</control>
     <control>touch</control>
+    <internet>always</internet>
   </supports>
   <translation type="gettext">din</translation>
   <releases>
+    <release version="2.2.0" date="2026-12-29">
+      <url type="details">https://github.com/taara-apps/din/releases/tag/v2.2.0</url>
+      <description>
+        <p>Din finds times that suit your guests, understands more of what you type, and is quicker and lighter.</p>
+        <ul>
+          <li>Find a Time, in an event with guests, shows when everyone is free, if your calendar’s account can tell.</li>
+          <li>Quick add forgives small mistakes, as in “dentist wendsday 330pm”, and “remind me 10 min before” sets the reminder.</li>
+          <li>A long agenda opens faster, changing events is quicker, and Din takes less memory once you leave it alone.</li>
+          <li>The chosen view, week or switch flows to the next one.</li>
+          <li>The AppImage opens on Arch Linux next to Evolution’s mail plugins, where it could hang.</li>
+          <li>When a Din that’s open doesn’t answer, opening it again offers to close it and start afresh.</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.1.1" date="2026-12-26">
+      <url type="details">https://github.com/taara-apps/din/releases/tag/v2.1.1</url>
       <description>
         <p>Din updates itself now, and narrow windows show everything.</p>
         <ul>
@@ -131,6 +143,7 @@
       </description>
     </release>
     <release version="2.1.0" date="2026-12-26">
+      <url type="details">https://github.com/taara-apps/din/releases/tag/v2.1.0</url>
       <description>
         <p>Din is quicker, harder to lose a change in, and comes as an AppImage too, for Linux systems the other files are too new for.</p>
         <ul>
@@ -148,6 +161,7 @@
       </description>
     </release>
     <release version="2.0.1" date="2026-12-24">
+      <url type="details">https://github.com/taara-apps/din/releases/tag/v2.0.1</url>
       <description>
         <p>Din 2.0 has a new look, its own online accounts, and much more to help you plan.</p>
         <p>This update adds pictures and a fuller description for software stores.</p>
@@ -167,11 +181,13 @@
       </description>
     </release>
     <release version="2.0.0" date="2026-12-24">
+      <url type="details">https://github.com/taara-apps/din/releases/tag/v2.0.0</url>
       <description>
         <p>The first release of Din 2.0.</p>
       </description>
     </release>
     <release version="1.0.0" date="2026-11-28">
+      <url type="details">https://github.com/taara-apps/din/releases/tag/v1.0.0</url>
       <description>
         <p>Din 1.0 keeps your calendars safe on your computer and fits right into GNOME.</p>
         <ul>

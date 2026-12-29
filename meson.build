@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 project('din',
-  version: '2.1.1',
+  version: '2.2.0',
   license: 'GPL-3.0-or-later',
   meson_version: '>= 1.0.0',
 )
