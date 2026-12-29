@@ -23,10 +23,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "images"
 STORE = ROOT / "data" / "screenshots"  # for software stores (--store), at twice the size
+MARGIN = 30  # around those, for the window's shadow: the stores don't add one
+RADIUS, SHADOWS = 15, ((14, 5, 0.15), (5, 2, 0.10), (0, 1, 0.05))  # libadwaita's: blur, spread, alpha
 
 if not os.environ.get("DIN_SCREENSHOTS"):
     # Start again on a hidden desktop with throwaway folders: nothing shows on your screen.
-    env = dict(os.environ, DIN_SCREENSHOTS="1", PYTHONPATH=str(ROOT / "src"))
+    env = dict(os.environ, DIN_SCREENSHOTS="1", PYTHONPATH=str(ROOT / "src"), TZ="America/Toronto")
     desktop = str(ROOT / "tests" / "hidden-desktop.sh")
     os.execve(desktop, [desktop, sys.executable, *sys.argv], env)
 
@@ -37,10 +39,11 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("GdkPixbuf", "2.0")
+gi.require_version("Gsk", "4.0")
 gi.require_version("Graphene", "1.0")
 from types import SimpleNamespace
 
-from gi.repository import Adw, GdkPixbuf, Gio, GLib, Graphene, Gtk
+from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Graphene, Gsk, Gtk
 
 from din import online, places, weather
 from din.application import Application
@@ -52,8 +55,10 @@ from din.model.models import Event, Freq, Task
 from din.model.templates import Template
 from din.places import PlaceDetails
 from din.weather import Conditions, WeatherService
+from din.widgets import accounts
 from din.widgets.canvas import ALT
 from din.widgets.draw import week_start
+from din.widgets.findtime import FindTimePage
 
 # Nothing goes online: every web request fails, and the lookups the screenshots
 # show (the forecast, a place's opening hours) get made-up answers instead.
@@ -198,6 +203,12 @@ def show_view(name, monday: bool = False):
     return go
 
 
+def wide_week(w):
+    """The week without the sidebar, so that its events have room for their titles."""
+    show_view("week")(w)
+    w.split_view.set_show_sidebar(False)
+
+
 def search(w):
     w.search_bar.set_search_mode(True)
     w.search_entry.set_text("lunch")
@@ -214,6 +225,31 @@ def edit(w):
         if o.event.title == "Evening at the gallery"
     )
     w.edit_occurrence(occ)
+
+
+def find_time(w):
+    """The page of the event dialog, as for an event in an online account, with made-up guests."""
+    edit(w)
+    guests = {"alex@example.org": "Alex Moreau", "priya@example.org": "Priya Nair", "sam@example.org": "Sam"}
+
+    def ask(start, end, done):
+        busy = {who: [] for who in guests}
+        for n in range((end - start).days):
+            day = start + timedelta(days=n)
+            for who, first, last in (
+                ("alex@example.org", 9, 10),
+                ("priya@example.org", 11, 13),
+                ("alex@example.org", 14 + n % 2, 16),
+            ):
+                busy[who].append((day + timedelta(hours=first), day + timedelta(hours=last)))
+        done(busy, "")
+
+    def yours(start, end):
+        return [(o.start, o.end) for o in w.backend.occurrences(start, end) if not o.is_banner]
+
+    week = [(9 * 60, 17 * 60)] * 5 + [None, None]
+    page = FindTimePage(date.today(), timedelta(hours=1), guests, week, yours, ask, lambda _at: None, [])
+    w.get_visible_dialog().nav.push(page)
 
 
 def copy_drag(w):
@@ -281,6 +317,9 @@ def preferences(page):
     return lambda w: w.get_application()._show_preferences(page)
 
 
+accounts.when_gnome_settings_known = lambda then: then(True)  # as on a GNOME desktop
+
+
 def fill_the_month(w) -> None:
     """More of the month, so its earlier weeks aren't empty."""
     cals = {c.name: c.uid for c in w.backend.calendars.values()}
@@ -301,26 +340,33 @@ def fill_the_month(w) -> None:
         ("Personal", "Dinner at Rosa’s", 16, 19, 120),
         ("Work", "Retrospective", 18, 15, 60),
         ("Family", "Ice skating", 19, 13, 120),
+        ("Work", "Demo day", 21, 10, 90),
+        ("Personal", "Piano tuner", 22, 9, 60),
+        ("Fitness", "Swimming", 23, 18, 60),
+        ("Family", "Cinema", 25, 16, 150),
     ):
         start = datetime.combine(first + timedelta(days=day - 1), time(hour))
+        if week_start(start.date()) == week_start(date.today()):
+            continue  # this week has its own
         w.backend.create(cals[cal], Event(title, start, start + timedelta(minutes=minutes)))
 
 
-# The software stores' pictures, in their order: name: (style, *as in SHOTS)
+# The software stores' pictures: name: (style, *as in SHOTS)
 STORE_SHOTS = {
-    "01-week": ("light", 1200, 780, show_view("week"), None),
-    "02-quick-add": ("light", 1200, 780, quick_add, None),
-    "03-month": ("dark", 1200, 780, show_view("month"), None),
-    "04-agenda": ("light", 1200, 780, show_view("agenda"), None),
-    "05-event": ("light", 1200, 780, edit, None),
-    "06-second-calendar": ("light", 1200, 780, second_calendar, None),
-    "07-countdowns": ("light", 1200, 780, countdowns, None),
-    "08-templates": ("dark", 1200, 780, templates, None),
-    "09-accounts": ("light", 1200, 780, preferences("accounts"), None),
-    "10-backups": ("light", 1200, 780, preferences("data"), None),
-    "11-free-times": ("light", 1200, 780, lambda w: w.show_free_times(), None),
-    "12-print": ("light", 1200, 780, lambda w: w.print_checklist(), None),
-    "13-year": ("dark", 1200, 780, show_view("year"), None),
+    "01-week": ("light", 1000, 700, wide_week, None),
+    "02-quick-add": ("light", 1000, 700, quick_add, None),
+    "03-month": ("dark", 1000, 700, show_view("month"), None),
+    "04-agenda": ("light", 1000, 700, show_view("agenda"), None),
+    "05-event": ("light", 1000, 700, edit, None),
+    "06-second-calendar": ("light", 1000, 700, second_calendar, None),
+    "07-countdowns": ("light", 1000, 700, countdowns, None),
+    "08-templates": ("dark", 1000, 700, templates, None),
+    "09-accounts": ("light", 1000, 700, preferences("accounts"), None),
+    "10-backups": ("light", 1000, 700, preferences("data"), None),
+    "11-free-times": ("light", 1000, 700, lambda w: w.show_free_times(), None),
+    "12-print": ("light", 1000, 700, lambda w: w.print_checklist(), None),
+    "13-year": ("dark", 1000, 700, show_view("year"), None),
+    "15-find-a-time": ("light", 1000, 700, find_time, None),
     "14-phone": ("light", 360, 740, show_view("day", monday=True), None),
 }
 
@@ -349,6 +395,7 @@ def reset(w) -> None:
     if dialog := w.get_visible_dialog():
         dialog.force_close()
     w.config["online"] = False
+    w.split_view.set_show_sidebar(True)
     if w.config["show-year-view"]:  # the other shots show the views as they come
         w.config["show-year-view"] = False
         w.apply_settings()
@@ -357,10 +404,27 @@ def reset(w) -> None:
     w.select(None, date.today())
 
 
-def render(w, scale: int = 1) -> GdkPixbuf.Pixbuf:
+def rounded(rect: Graphene.Rect) -> Gsk.RoundedRect:
+    shape = Gsk.RoundedRect()
+    shape.init_from_rect(rect, RADIUS)  # what it returns isn't a copy, and is freed
+    return shape
+
+
+def render(w, scale: int = 1, margin: int = 0) -> GdkPixbuf.Pixbuf:
+    """margin: room around the window, with the shadow it has on the desktop. A widget's
+    picture ends at its edges, so the shadow is drawn here."""
+    width, height = w.get_width(), w.get_height()
     snapshot = Gtk.Snapshot()
     snapshot.scale(scale, scale)
-    Gtk.WidgetPaintable.new(w).snapshot(snapshot, w.get_width(), w.get_height())
+    window = Graphene.Rect().init(0, 0, width, height)
+    if margin:
+        for blur, spread, alpha in SHADOWS:
+            black = Gdk.RGBA(0, 0, 0, alpha)
+            snapshot.append_outset_shadow(rounded(window), black, 0, 0, spread, blur)
+        snapshot.push_rounded_clip(rounded(window))
+    Gtk.WidgetPaintable.new(w).snapshot(snapshot, width, height)
+    if margin:
+        snapshot.pop()
     popover = w.quick_add
     if popover.get_visible():  # a surface of its own, above the window's
         at, (left, top) = popover.get_surface(), w.get_surface_transform()
@@ -368,7 +432,9 @@ def render(w, scale: int = 1) -> GdkPixbuf.Pixbuf:
         point.x, point.y = at.get_position_x() - left, at.get_position_y() - top
         snapshot.translate(point)
         Gtk.WidgetPaintable.new(popover).snapshot(snapshot, popover.get_width(), popover.get_height())
-    whole = Graphene.Rect().init(0, 0, w.get_width() * scale, w.get_height() * scale)
+    whole = Graphene.Rect().init(
+        -margin * scale, -margin * scale, (width + 2 * margin) * scale, (height + 2 * margin) * scale
+    )
     png = w.get_renderer().render_texture(snapshot.to_node(), whole).save_to_png_bytes()
     loader = GdkPixbuf.PixbufLoader.new_with_type("png")
     loader.write_bytes(png)
@@ -432,7 +498,7 @@ def main() -> None:
 
         def save():
             if store:
-                pixbuf = render(w, 2)
+                pixbuf = render(w, 2, MARGIN)
                 pixbuf.savev(str(STORE / f"{name}.png"), "png", [], [])
                 print(f"{name}  {pixbuf.get_width()}×{pixbuf.get_height()}")
                 return
@@ -479,6 +545,8 @@ def main() -> None:
             seed(app)
             if "--store" in sys.argv:
                 fill_the_month(app.window)
+                app.window.config["dock"] = ["next-event", "weather"]  # all of it fits
+                app.window.dock.rebuild()
             GLib.timeout_add(3000, step)
             return GLib.SOURCE_REMOVE
 
