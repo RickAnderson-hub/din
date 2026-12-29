@@ -399,6 +399,21 @@ popover.date-picker > contents { padding: 12px; }
 }
 popover > contents { animation: din-open 180ms cubic-bezier(0.2, 0.9, 0.3, 1); }
 
+/* As in Panna: colors fade slowly, a pressed button's icon shrinks, a tick grows in, and the
+   chosen one's background flows to the next (ink.py draws it on the way, in these colors). */
+button, toggle-group > toggle, row, modelbutton, .navigation-sidebar > row {
+  transition: background-color 350ms cubic-bezier(0.2, 0, 0.2, 1), color 350ms cubic-bezier(0.2, 0, 0.2, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), outline-color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+button.image-button image { transition: -gtk-icon-transform 350ms cubic-bezier(0.2, 0, 0.2, 1); }
+button.image-button:active { transform: none; }
+button.image-button:active image { -gtk-icon-transform: scale(0.85); }
+checkbutton > check { transition: all 350ms cubic-bezier(0.215, 0.61, 0.355, 1); }
+checkbutton > check:not(:checked):not(:indeterminate) { -gtk-icon-transform: scale(0.5); }
+.ink-color { color: var(--accent-bg-color); }
+.ink-on { color: var(--accent-fg-color); }
+.ink row:selected, .ink toggle:checked, .ink.flowing row, .ink.flowing toggle { transition: none; }
+.ink.flowing row:selected, .ink.flowing toggle:checked { background-color: transparent; color: inherit; }
+
 .welcome-title { font-size: 2rem; }
 .welcome-text { font-size: 1rem; }
 .icon-tile { min-width: 36px; min-height: 36px; border-radius: 12px; background-color: var(--sidebar-bg-color); }

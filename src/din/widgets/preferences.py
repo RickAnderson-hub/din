@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from gi.repository import Adw, GLib, Gtk, Pango
 
 from ..i18n import _
+from .ink import Ink
 from .letgo import let_go
 
 WIDTH, HEIGHT = 900, 880
@@ -48,7 +49,7 @@ class PreferencesDialog(Adw.Dialog):
         )
         self._results.connect("row-activated", lambda _l, row: self._show_setting(row.page, row.setting))
         self._lists = Gtk.Stack()
-        self._lists.add_child(self._list)
+        self._lists.add_child(Ink(self._list))
         self._lists.add_child(self._results)
 
         self._search = Gtk.SearchEntry(

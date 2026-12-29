@@ -15,31 +15,33 @@ Adw.PreferencesPage general {
     Adw.ActionRow {
       title: _("Style");
 
-      Adw.ToggleGroup style {
+      $DinInk {
         valign: center;
 
-        accessibility {
-          label: _("Style");
-        }
+        child: Adw.ToggleGroup style {
+          accessibility {
+            label: _("Style");
+          }
 
-        styles [
-          "round",
-        ]
+          styles [
+            "round",
+          ]
 
-        Adw.Toggle {
-          name: "auto";
-          label: _("System");
-        }
+          Adw.Toggle {
+            name: "auto";
+            label: _("System");
+          }
 
-        Adw.Toggle {
-          name: "light";
-          label: _("Light");
-        }
+          Adw.Toggle {
+            name: "light";
+            label: _("Light");
+          }
 
-        Adw.Toggle {
-          name: "dark";
-          label: _("Dark");
-        }
+          Adw.Toggle {
+            name: "dark";
+            label: _("Dark");
+          }
+        };
       }
     }
 

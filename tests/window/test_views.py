@@ -178,3 +178,45 @@ def test_the_agenda_drops_its_rows_when_left_and_builds_them_again(din, monkeypa
     din.wait(lambda: not agenda._rows and agenda._box.get_first_child() is None)
     stack.set_visible_child_name("agenda")
     din.wait(lambda: agenda._rows)
+
+
+def test_the_chosen_view_flows_to_the_next_one(din):
+    ink = din.window.view_toggles.get_parent()
+    stack = din.window.stack
+    stack.set_visible_child_name("day")
+    din.wait(lambda: not ink._looking and not ink._flowing)
+    stack.set_visible_child_name("agenda")
+    din.wait(lambda: ink._steps)
+    assert ink.has_css_class("flowing")
+    stack.set_visible_child_name("week")  # halfway: it turns round from where it is
+    din.wait(lambda: len(ink._steps) == 2)
+    din.wait(lambda: not ink._flowing, 3)
+    assert not ink._steps and not ink.has_css_class("flowing")
+
+    settings = Gtk.Settings.get_default()
+    settings.set_property("gtk-enable-animations", False)
+    try:
+        stack.set_visible_child_name("month")
+        din.wait(lambda: not ink._looking)
+        assert not ink._flowing
+    finally:
+        settings.set_property("gtk-enable-animations", True)
+    stack.set_visible_child_name("day")  # from where it is now
+    din.wait(lambda: ink._flowing)
+    din.window._fill_view_toggles()
+    din.wait(lambda: not ink._flowing, 3)
+
+
+def test_the_page_turns(din):
+    turner, stack = din.window.turner, din.window.stack
+    stack.set_visible_child_name("week")
+    din.wait(lambda: turner._old is None and turner._drawn is not None)
+    din.do("next")
+    assert turner._old is not None and turner._direction == 1
+    din.wait(lambda: turner._old is None, 4)
+    din.do("previous")
+    assert turner._direction == -1
+    din.wait(lambda: turner._old is None, 4)
+    stack.set_visible_child_name("month")
+    assert turner._old is not None and turner._direction == 0
+    din.wait(lambda: turner._old is None, 4)

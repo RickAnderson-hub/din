@@ -12,6 +12,7 @@ from collections.abc import Callable
 from gi.repository import Adw, Gdk, Gtk
 
 from ..i18n import _
+from .ink import Ink
 
 ENTER = (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_ISO_Enter)
 
@@ -48,7 +49,7 @@ class QuickAddWindow(Adw.ApplicationWindow):
             css_classes=["caption", "dimmed"],
         )
         page = Adw.ToolbarView(content=self._place)
-        page.add_top_bar(Adw.HeaderBar(title_widget=self._kinds))
+        page.add_top_bar(Adw.HeaderBar(title_widget=Ink(self._kinds)))
         page.add_bottom_bar(more)
         self.set_content(page)
         self.set_default_widget(button)

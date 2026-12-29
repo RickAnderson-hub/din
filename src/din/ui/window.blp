@@ -417,14 +417,16 @@ template $DinWindow: Adw.ApplicationWindow {
             action-name: "win.today";
           }
 
-          title-widget: Adw.ToggleGroup view_toggles {
-            styles [
-              "round",
-            ]
+          title-widget: $DinInk {
+            child: Adw.ToggleGroup view_toggles {
+              styles [
+                "round",
+              ]
 
-            accessibility {
-              label: _("View");
-            }
+              accessibility {
+                label: _("View");
+              }
+            };
           };
 
           [end]

@@ -24,6 +24,7 @@ from ..places import OpeningHours, Place
 from ..resources import RESOURCE_BASE
 from .dialogs import FormDialog, add_row
 from .draw import first_weekday, fmt_time
+from .ink import Ink
 from .pickers import DateButton, TimeButton
 from .place_search import PlaceSearch
 from .style import color_css_class
@@ -703,7 +704,7 @@ class EventEditor(Adw.Dialog):
             else:  # not answered yet: none of them
                 answers.set_active(Gtk.INVALID_LIST_POSITION)
             answers.connect("notify::active-name", lambda g, _p: self._reply(g.get_active_name()))
-            going.add_suffix(answers)
+            going.add_suffix(Ink(answers, valign=Gtk.Align.CENTER))
             self._add_guest_row(going)
 
         organizer = self._organizer

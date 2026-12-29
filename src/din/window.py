@@ -78,6 +78,7 @@ from .widgets.eventpopover import EventDetails, EventPopover
 from .widgets.findtime import FindTimePage
 from .widgets.freetimes import free_times_dialog
 from .widgets.gotodate import go_to_date_dialog
+from .widgets.ink import Ink  # noqa: F401  (window.blp uses it)
 from .widgets.letgo import let_go, watch_dialogs
 from .widgets.minicalendar import MiniCalendar
 from .widgets.month import MonthView

@@ -366,6 +366,7 @@ src/din/
     preferences.py  the Preferences window; datapage.py and workhours.py are pages of it
     welcome.py      the first start, and Bring Calendars Over
     countdowns.py, templates.py
+    ink.py          the chosen toggle or row, whose background flows to the next
     motion.py       how pages slide and events glide
     swipe.py        swiping sideways to the next or previous page
     draw.py         drawing helpers; fonts and colors read from libadwaita style classes
