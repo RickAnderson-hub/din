@@ -13,12 +13,30 @@ sys.argv[0] = "din"  # what logs call it
 Path("/proc/self/comm").write_text("din")  # and the system monitor: it would say ld-linux
 os.environ["DIN_LOCALEDIR"] = f"{here}/usr/share/locale"
 
+import gi
+
+gi.require_version("Camel", "1.2")
 from gi.repository import Gio, GLib
 
 import din
 from din import i18n  # noqa: F401
 
 din.APPIMAGE = os.environ.get("APPIMAGE") or f"{here}/AppRun"
+
+# Evolution's mail library, which comes with its calendars, looks for its plugins in /usr/lib.
+# Those of a system with another version (Arch) bring in that version's library as well, and Din
+# hangs or ends. It looks only once: here, in a folder without any. Not left set for later, as
+# an Evolution opened from Din needs its plugins. The reminder helper doesn't use calendars.
+if sys.argv[1:] != ["--reminders"]:
+    from gi.repository import Camel
+
+    before = os.environ.get("EDS_CAMEL_PROVIDER_DIR")
+    os.environ["EDS_CAMEL_PROVIDER_DIR"] = f"{here}/gio"
+    Camel.provider_init()
+    if before is None:
+        del os.environ["EDS_CAMEL_PROVIDER_DIR"]
+    else:
+        os.environ["EDS_CAMEL_PROVIDER_DIR"] = before
 
 # GLib reads what AppRun set for Din once, and remembers it. Then it goes, so that the
 # browser and other programs opened from Din don't get it.
