@@ -14,6 +14,7 @@ import re
 from collections.abc import Collection, Iterable
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
 from xml.sax.saxutils import escape
 
@@ -24,9 +25,12 @@ import caldav as dav
 from caldav.lib import error as dav_error
 from caldav.lib.http_sync import requests  # niquests, where that is installed
 from gi.repository import Gio, GLib, Soup
+from gi.repository import ICalGLib as I
 from lxml import etree
 
+from . import ical
 from .certificates import trusted_certificates
+from .freetimes import Span
 
 TIMEOUT_S = 30
 MAX_REDIRECTS = 5
@@ -151,9 +155,8 @@ def _status(text: str | None) -> int:
     return int(match[1]) if match else 0
 
 
-def read_multistatus(body: bytes) -> list[Entry]:
-    """Raises DavError if any of it can't be read: half an answer must never look like
-    a short one."""
+def _read(body: bytes, name: str) -> etree._Element:
+    """An answer whose outermost element is called name. Raises DavError."""
     if b"<!DOCTYPE" in body or b"<!ENTITY" in body:
         raise DavError(SERVER, "The answer has a document type")
     try:
@@ -163,10 +166,16 @@ def read_multistatus(body: bytes) -> list[Entry]:
         root = etree.fromstring(body, parser)
     except (etree.LxmlError, ValueError, LookupError) as e:
         raise DavError(SERVER, f"The answer isn't readable: {e}") from e
-    if root.tag != f"{D}multistatus":
+    if root.tag != name:
         raise DavError(SERVER, f"Not a list: {root.tag[:60]}")
+    return root
+
+
+def read_multistatus(body: bytes) -> list[Entry]:
+    """Raises DavError if any of it can't be read: half an answer must never look like
+    a short one."""
     entries = []
-    for response in root.iter(f"{D}response"):
+    for response in _read(body, f"{D}multistatus").iter(f"{D}response"):
         href = (response.findtext(f"{D}href") or "").strip()
         if not href:
             raise DavError(SERVER, "An entry without an address")
@@ -178,6 +187,25 @@ def read_multistatus(body: bytes) -> list[Entry]:
                     props.update({p.tag: p for p in prop})
         entries.append(Entry(href, _status(whole) if whole is not None else 200, props))
     return entries
+
+
+def read_busy(body: bytes) -> dict[str, list[Span]]:
+    """Who is busy when (RFC 6638), by address in small letters. Those the server can't
+    say it of are left out: nobody may look free because it isn't known."""
+    out = {}
+    for response in _read(body, f"{C}schedule-response").iter(f"{C}response"):
+        who = ical.email_of(response.findtext(f"{C}recipient/{D}href")).casefold()
+        text = (response.findtext(f"{C}calendar-data") or "").strip()
+        if not (response.findtext(f"{C}request-status") or "").strip().startswith("2") or not (who and text):
+            continue
+        try:
+            comp = I.Component.new_from_string(text)
+        except TypeError:  # not iCalendar
+            continue
+        if not comp.count_components(I.ComponentKind.VFREEBUSY_COMPONENT):
+            continue
+        out[who] = ical.busy_times(comp)[1]
+    return out
 
 
 def _text(entry: Entry, name: str) -> str:
@@ -309,8 +337,9 @@ class Server:
 
     # The account.
 
-    def find(self) -> Found:
-        """The account's calendars and task lists, from the address the person typed."""
+    def _doors(self) -> Iterable[tuple[str | None, str]]:
+        """Where the account may begin, from the address the person typed: the address of
+        the person there, if it says one, and the address that was asked."""
         base = self.address.rstrip("/")
         root = urljoin(self.address, "/")
         starts = [self.address, f"{base}/remote.php/dav/", f"{root}.well-known/caldav", root]
@@ -322,12 +351,17 @@ class Server:
                     continue  # an ordinary web page answers anything
                 raise
             principal = _href(entry, f"{D}current-user-principal")
+            yield urljoin(at, principal) if principal else None, at
+
+    def find(self) -> Found:
+        """The account's calendars and task lists, from the address the person typed."""
+        for principal, at in self._doors():
             if principal is None:
                 if calendars := self._calendars(at):  # the address of the calendars themselves
                     return Found(calendars, "")
                 continue
             with self._plainly():
-                person = dav.Principal(self._client, urljoin(at, principal))
+                person = dav.Principal(self._client, principal)
                 homes = [str(person.calendar_home_set.url)]
                 try:
                     addresses = person.calendar_user_address_set()
@@ -337,6 +371,26 @@ class Server:
             calendars = {key(c.url): c for home in homes for c in self._calendars(urljoin(at, home))}
             return Found(list(calendars.values()), mails[0] if mails else "")
         raise DavError(ADDRESS, self.address)
+
+    def busy_times(
+        self, me: str, who: Collection[str], start: datetime, end: datetime, uid: str | None = None
+    ) -> dict[str, list[Span]]:
+        """When these people are busy, as far as the server knows and tells (read_busy)."""
+        principal = next((person for person, _at in self._doors() if person), None)
+        if principal is None:
+            return {}
+        [entry, *_more], at = self._props(principal, 0, "C:schedule-outbox-URL")
+        outbox = _href(entry, f"{C}schedule-outbox-URL")
+        if outbox is None:  # it doesn't do invitations
+            return {}
+        body = ical.busy_request(me, who, start, end, uid)
+        with self._plainly():
+            answer = self._client.request(
+                urljoin(at, outbox), "POST", body, {"Content-Type": "text/calendar; charset=utf-8"}
+            )
+        if answer.status != 200:
+            raise DavError(SERVER, f"{outbox} answered {answer.status}")
+        return read_busy(answer.raw.encode())
 
     def _calendars(self, url: str) -> list[Remote]:
         entries, at = self._props(

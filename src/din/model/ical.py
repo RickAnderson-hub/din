@@ -14,7 +14,7 @@ import os
 import re
 import time as clock
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import UTC, date, datetime, time, timedelta
 
 import gi
@@ -31,6 +31,7 @@ from .models import WEEKDAY_CODES, Attendee, Event, Freq, Reply, Task
 MAX_STEPS = 600_000  # instances stepped through (hourly since 1970)
 MAX_INSTANCES = 40_000  # instances returned at once (every 15 minutes for a year)
 MAX_LINE = 4_000_000  # libical takes much longer the longer a line is
+PRODID = "-//Taara//Din//EN"  # says which program wrote a calendar
 
 Resolver = Callable[[str], "I.Timezone | None"]
 
@@ -1064,6 +1065,62 @@ def parse_calendar(text: str) -> tuple[list[I.Component], list[I.Component]]:
     events = [c.clone() for c in children(root, I.ComponentKind.VEVENT_COMPONENT)]
     zones = [c.clone() for c in children(root, I.ComponentKind.VTIMEZONE_COMPONENT)]
     return events, zones
+
+
+# -- free and busy times (VFREEBUSY) -----------------------------------------------
+
+
+def busy_request(me: str, who: Iterable[str], start: datetime, end: datetime, uid: str | None) -> str:
+    """What a calendar server is asked with (RFC 6638): when these people are busy.
+    uid: an event that doesn't count, as it's the one to find a time for."""
+    utc = I.Timezone.get_utc_timezone()
+
+    def at(moment: datetime) -> I.Time:
+        return I.Time.new_from_timet_with_zone(int(moment.timestamp()), False, utc)
+
+    asked = I.Component.new(I.ComponentKind.VFREEBUSY_COMPONENT)
+    asked.set_uid(str(uuid.uuid4()))
+    asked.set_dtstamp(at(datetime.now()))
+    asked.set_dtstart(at(start))
+    asked.set_dtend(at(end))
+    asked.add_property(I.Property.new_organizer(f"mailto:{me}"))
+    for email in who:
+        asked.add_property(I.Property.new_attendee(f"mailto:{email}"))
+    if uid:  # as Apple's servers know it; others leave it aside
+        mask = I.Property.new_x(uid)
+        mask.set_x_name("X-CALENDARSERVER-MASK-UID")
+        asked.add_property(mask)
+    whole = I.Component.new_vcalendar()
+    whole.add_property(I.Property.new_version("2.0"))
+    whole.add_property(I.Property.new_prodid(PRODID))
+    whole.add_property(I.Property.new_method(I.PropertyMethod.REQUEST))
+    whole.add_component(asked)
+    return whole.as_ical_string()
+
+
+def busy_times(comp: I.Component) -> tuple[str, list[tuple[datetime, datetime]]]:
+    """From an answer: whose it is (in small letters), and when they're busy. Tentative
+    counts too: that time is spoken for."""
+    if comp.isa() == I.ComponentKind.VCALENDAR_COMPONENT:
+        comp = comp.get_first_component(I.ComponentKind.VFREEBUSY_COMPONENT)
+        if comp is None:
+            return "", []
+    whose = comp.get_first_property(I.PropertyKind.ATTENDEE_PROPERTY)
+    spans = []
+    for prop in properties(comp, I.PropertyKind.FREEBUSY_PROPERTY):
+        kind = prop.get_first_parameter(I.ParameterKind.FBTYPE_PARAMETER)
+        if kind is not None and kind.get_fbtype() == I.ParameterFbtype.FREE:
+            continue
+        period = prop.get_freebusy()
+        first, last = period.get_start(), period.get_end()
+        if first.is_null_time():
+            continue
+        start = to_local(first)
+        length = timedelta(seconds=period.get_duration().as_int())
+        end = start + length if last.is_null_time() else to_local(last)
+        if end > start:
+            spans.append((start, end))
+    return (email_of(whose.get_attendee()).casefold() if whose else ""), sorted(spans)
 
 
 # -- tasks (VTODO) ---------------------------------------------------------------

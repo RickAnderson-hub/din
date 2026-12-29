@@ -19,12 +19,18 @@ import traceback
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from importlib.util import find_spec
 from pathlib import Path
 
-from gi.repository import Gio, GLib, GObject
+import gi
 
+gi.require_version("EDataServer", "1.2")
+from gi.repository import EDataServer, Gio, GLib, GObject
+
+from . import ical
 from .files import ACCOUNTS_DIR, atomic_write
+from .freetimes import Span
 
 FILE = "accounts.json"
 AFTER_CHANGE_S = 2  # a change made in Din is sent this long after the last one
@@ -350,9 +356,13 @@ class Accounts(GObject.Object):
 
     def _work(self, account: Account, calendars, look: bool, stop: Gio.Cancellable):
         """On a thread: (what the server has, the report, a problem with one calendar)."""
+        return self._signed_in(account, lambda: self._sync(account, calendars, look, stop))
+
+    def _signed_in(self, account: Account, work: Callable[[], object]) -> object:
+        """On a thread: work that needs the server, once more if only its pass had ended."""
         had = self._passes.get(account.id)
         try:
-            return self._sync(account, calendars, look, stop)
+            return work()
         except Exception as e:
             if had is None or getattr(e, "kind", "") != PASSWORD:
                 raise
@@ -360,7 +370,7 @@ class Accounts(GObject.Object):
         # really has to sign in again.
         if self._passes.get(account.id) is had:
             self._passes.pop(account.id, None)
-        return self._sync(account, calendars, look, stop)
+        return work()
 
     def _sync(self, account: Account, calendars, look: bool, stop: Gio.Cancellable):
         from . import sync
@@ -467,6 +477,62 @@ class Accounts(GObject.Object):
                 print(f"Din: couldn't save the accounts: {error.message}", file=sys.stderr)
 
         self.backend.run(lambda: self.backend.account_store.write(text), saved)
+
+    # -- when others are busy -----------------------------------------------------------
+
+    def busy_times(
+        self,
+        cal,
+        who: list[str],
+        start: datetime,
+        end: datetime,
+        uid: str | None,
+        done: Callable[[dict[str, list[Span]] | None, Problem | None], None],
+    ) -> Gio.Cancellable:
+        """Ask the account of a calendar when these people are busy: done({address in small
+        letters: times}, None), without those it doesn't know about, or done(None, Problem).
+        uid: an event that doesn't count. Cancel what it returns to stop: done isn't called."""
+        stop = Gio.Cancellable()
+
+        def over(found, error: Exception | None) -> None:
+            if not stop.is_cancelled():
+                done(found, _problem(error) if error else None)
+
+        account = next((a for a in self.all if any(link.id == cal.uid for link in a.used())), None)
+        if account is None:
+            self._busy_in_gnome(cal, who, start, end, stop, over)
+            return stop
+
+        def ask():
+            server = self._server(account, stop)
+            try:
+                return server.busy_times(cal.email, who, start, end, uid)
+            finally:
+                server.close()
+
+        self._thread(lambda: self._signed_in(account, ask), over)
+        return stop
+
+    @staticmethod
+    def _busy_in_gnome(cal, who, start, end, stop: Gio.Cancellable, over) -> None:
+        """An account of GNOME's: its calendar service asks (Microsoft 365 and Exchange too)."""
+
+        def came(client, result) -> None:
+            found: dict[str, list[Span]] = {}
+            try:
+                for comp in client.get_free_busy_finish(result)[1]:
+                    person, spans = ical.busy_times(comp.get_icalcomponent())
+                    if person:
+                        found.setdefault(person, []).extend(spans)
+            except GLib.Error as e:
+                if not e.matches(EDataServer.client_error_quark(), EDataServer.ClientError.NOT_SUPPORTED):
+                    from .caldav import SERVER, DavError
+
+                    over(None, DavError(SERVER, e.message))
+                    return
+            over(found, None)
+
+        cal.client.get_free_busy(int(start.timestamp()), int(end.timestamp()), who, stop, came)
 
     # -- adding, changing and removing -------------------------------------------------
 

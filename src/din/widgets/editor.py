@@ -313,13 +313,15 @@ class EventEditor(Adw.Dialog):
         on_count_down: Callable[[bool], None] | None = None,
         on_template: Callable[[Event, Gtk.Widget], None] | None = None,
         on_times: Callable[[tuple[datetime, datetime] | None], None] | None = None,
+        find_time: Callable[..., Adw.NavigationPage] | None = None,
     ):
         """online: look up the location (suggestions, forecast, opening hours);
         near: where to look first. me(calendar uid): your email in that calendar's
         account, for invitations (None where it can't send any). on_count_down: for an
         event that's there already: "Count Down" (Event.counted) was turned on or off. on_template: Save as
         Template…, with the event as it is in the editor and what to show a dialog on.
-        on_times: when the event would be, now and after each change (None: all day)."""
+        on_times: when the event would be, now and after each change (None: all day).
+        find_time: makes the page with times that suit the guests (Window._find_time)."""
         super().__init__(title=heading)
         self.event_page.set_title(heading)
         self.repeat_summary_row.connect("activated", lambda _r: self.nav.push_by_tag("repeat"))
@@ -327,7 +329,7 @@ class EventEditor(Adw.Dialog):
             self, 0, 0, 220, Adw.PropertyAnimationTarget.new(self, "content-height")
         )
         self.nav.connect("notify::visible-page", lambda *_args: self._fit_page())
-        self._overlaps, self._on_times = overlaps, on_times
+        self._overlaps, self._on_times, self._find_time = overlaps, on_times, find_time
         self._online, self._near = online, near
         self._geo, self._place = event.geo, event.place  # where the location is, when known
         self._place_timer = 0
@@ -434,7 +436,7 @@ class EventEditor(Adw.Dialog):
 
     def _fit_page(self) -> None:
         """The Repeat page is short: the dialog is as tall as it needs, and grows back."""
-        full = self.nav.get_visible_page() is self.event_page
+        full = self.nav.get_visible_page().get_tag() != "repeat"
         self._growing.set_value_from(self.get_content_height())
         self._growing.set_value_to(FULL_HEIGHT if full else REPEAT_HEIGHT)
         self._growing.play()
@@ -726,6 +728,56 @@ class EventEditor(Adw.Dialog):
             self._add_guest_row(row)
         if can_invite:
             self._add_guest_row(add_row(_("_Add Guest…"), "contact-new-symbolic", self._ask_guest))
+        self._find_row = None
+        if can_invite and self._find_time and self._others():
+            self._find_row = Adw.ActionRow(
+                title=_("_Find a Time"),
+                subtitle=_("Asks your calendar’s account when your guests are free"),
+                use_underline=True,
+                activatable=True,
+                visible=not self.all_day_row.get_active(),
+            )
+            self._find_row.add_suffix(
+                Gtk.Image(icon_name="go-next-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION)
+            )
+            self._find_row.connect("activated", lambda _r: self._show_times())
+            self._add_guest_row(self._find_row)
+
+    def _others(self) -> dict[str, str]:
+        """The guests but you: their names, by address in small letters."""
+        me = self._me()
+        return {a.email.casefold(): a.label for a in self._attendees if not a.is_(me)}
+
+    def _show_times(self) -> None:
+        """Find a Time: a page with the times that suit everyone."""
+        notes = []
+        if self._freq() != Freq.NONE:
+            notes.append(_("Only the first time is checked, not the times it repeats."))
+        if self._tzid != ical.local_tzid():
+            notes.append(_("These are times where you are, not in the event’s time zone."))
+        start, end = (ical.from_zone(at, self._tzid) for at in (self._start(), self._end()))
+        self.nav.push(
+            self._find_time(
+                self._calendar_choices[self.calendar_row.get_selected()].uid,
+                self._event.uid,
+                (self._event.start, self._event.end),
+                self._others(),
+                start.date(),
+                max(end - start, timedelta(0)),
+                self._take_time,
+                notes,
+            )
+        )
+
+    def _take_time(self, start: datetime) -> None:
+        """A time was chosen: the event moves there, as long as it was."""
+        start = ical.to_zone(start, self._tzid)
+        self._loading = True
+        self._start_date.set_date(start.date())
+        self._start_time.set_time(start.time())
+        self._loading = False
+        self._on_start_changed()  # the end follows
+        self.nav.pop()
 
     def _add_guest_row(self, row: Gtk.Widget) -> None:
         self.guests_group.add(row)
@@ -950,6 +1002,8 @@ class EventEditor(Adw.Dialog):
         self._end_time.set_visible(not all_day)
         self.tz_row.set_visible(not all_day)
         self.travel_row.set_visible(not all_day)
+        if self._find_row:
+            self._find_row.set_visible(not all_day)
         self._on_travel_changed()
         if toggled and not all_day:
             self._loading = True

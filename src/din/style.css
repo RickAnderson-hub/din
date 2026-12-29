@@ -239,7 +239,7 @@ row.add-row .title { font-weight: 600; }
 row.add-row > box.header > .prefixes { margin-right: 6px; }
 menubutton.value > button { font-weight: 400; padding: 0 14px; }
 row.spin spinbutton > button { background-color: var(--taara-fill); }
-.color-card { padding: 12px 16px; border-radius: 16px; background-color: var(--card-bg-color); box-shadow: var(--taara-shadow-1); }
+.color-card, .times-card { padding: 12px 16px; border-radius: 16px; background-color: var(--card-bg-color); box-shadow: var(--taara-shadow-1); }
 button.weekday { min-width: 36px; min-height: 36px; padding: 0; }
 button.weekday:checked:not(.flat):not(.suggested-action):not(.destructive-action):not(.opaque):not(.raised) {
   background-color: var(--accent-bg-color);

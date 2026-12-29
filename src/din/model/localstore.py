@@ -43,7 +43,7 @@ from gi.repository import ICalGLib as I
 from . import ical
 from .files import CALENDARS_DIR, atomic_write, data_dir, fsync_dir
 
-PRODID = "-//Taara//Din//EN"
+PRODID = ical.PRODID
 NAME_PROPERTY = "X-WR-CALNAME"  # the name most calendar apps read and write
 COLOR_PROPERTY = "X-APPLE-CALENDAR-COLOR"  # a hex color, understood widely
 KIND_PROPERTY = "X-DIN-KIND"  # TASKS for a task list; not there for a calendar

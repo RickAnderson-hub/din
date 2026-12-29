@@ -19,9 +19,10 @@ from .drops import Drop, Drops
 from .i18n import N_, _, ngettext, pgettext
 from .layout import Change, align_starts, same_length, space_evenly
 from .model import accounts, ical, repeat
-from .model.accounts import Account, Accounts, Report
+from .model.accounts import Account, Accounts, Problem, Report
 from .model.dates import as_date, date_format, fmt_day, month_first
 from .model.eds import Backend, Calendar
+from .model.freetimes import Span
 from .model.history import History
 from .model.meetings import find_meeting
 from .model.models import (
@@ -42,7 +43,7 @@ from .online import USER_AGENT
 from .resources import RESOURCE_BASE
 from .weather import WeatherService
 from .widgets import workhours
-from .widgets.accounts import AddAccountDialog, PasswordDialog
+from .widgets.accounts import AddAccountDialog, PasswordDialog, explain
 from .widgets.agenda import AgendaView
 from .widgets.calendars import (
     calendar_choices,
@@ -73,6 +74,7 @@ from .widgets.draw import (
 )
 from .widgets.editor import CalendarChoice, EventEditor, ask_scope, open_uri, reminder_label
 from .widgets.eventpopover import EventDetails, EventPopover
+from .widgets.findtime import FindTimePage
 from .widgets.freetimes import free_times_dialog
 from .widgets.gotodate import go_to_date_dialog
 from .widgets.letgo import let_go, watch_dialogs
@@ -640,24 +642,24 @@ class Window(Adw.ApplicationWindow):
         """Ctrl+G: a date, typed the way you'd say it or picked."""
         go_to_date_dialog(self.current, self._jump).present(self)
 
+    def busy_between(self, start: datetime, end: datetime, but: str | None = None) -> list[Span]:
+        """The times that are taken; but: an event (its uid) that doesn't count."""
+        # Your own calendars count even while they're hidden: that time is still taken.
+        cals = [c for c in self.backend.calendars.values() if c.visible or not c.readonly]
+        return [
+            (o.start - timedelta(minutes=o.event.travel_minutes), o.end)
+            for o in self.backend.occurrences(start, end, cals)
+            if not o.event.all_day and self.takes_time(o.event) and (but is None or o.event.uid != but)
+        ]
+
     def show_free_times(self) -> None:
         """When you're free on the next days, as text for a message."""
-
-        def busy(start: datetime, end: datetime) -> list[tuple[datetime, datetime]]:
-            # Your own calendars count even while they're hidden: that time is still taken.
-            cals = [c for c in self.backend.calendars.values() if c.visible or not c.readonly]
-            occs = self.backend.occurrences(start, end, cals)
-            return [
-                (o.start - timedelta(minutes=o.event.travel_minutes), o.end)
-                for o in occs
-                if not o.event.all_day and self.takes_time(o.event)
-            ]
 
         def copy(text: str) -> None:
             self.get_clipboard().set(text)
             self.toast(_("Free times copied"))
 
-        free_times_dialog(busy, workhours.of(self.config), copy).present(self)
+        free_times_dialog(self.busy_between, workhours.of(self.config), copy).present(self)
 
     def _jump(self, day: date) -> None:
         self.go_to(day)
@@ -1525,6 +1527,48 @@ class Window(Adw.ApplicationWindow):
 
         return overlaps
 
+    def _find_time(
+        self,
+        calendar_uid: str,
+        uid: str | None,
+        was: Span,
+        guests: dict[str, str],
+        first: date,
+        length: timedelta,
+        on_pick: Callable[[datetime], None],
+        notes: list[str],
+    ) -> FindTimePage:
+        """The editor's page with times that suit the guests of an event. was: when a saved
+        one is now, which most servers count as taken: by the event itself."""
+        cal = self.backend.calendar(calendar_uid)
+
+        def ask(start: datetime, end: datetime, done):
+            if self.config["work-offline"]:
+                done(None, _("Din is working offline. Turn that off in Preferences to ask."))
+                return None
+
+            def came(busy: dict[str, list[Span]] | None, problem: Problem | None) -> None:
+                if problem:
+                    print(f"Din: couldn't ask when guests are free: {problem.detail}", file=sys.stderr)
+                    done(None, explain(problem))
+                    return
+                if uid:
+                    busy = {who: [span for span in spans if span != was] for who, spans in busy.items()}
+                done(busy, "")
+
+            return self.accounts.busy_times(cal, list(guests), start, end, uid, came)
+
+        return FindTimePage(
+            first,
+            length,
+            guests,
+            workhours.of(self.config),
+            lambda start, end: self.busy_between(start, end, uid),
+            ask,
+            on_pick,
+            notes,
+        )
+
     def my_email(self, calendar_uid: str | None) -> str | None:
         """Your address in a calendar's account (for invitations), if it has one."""
         cal = self.backend.calendar(calendar_uid)
@@ -1564,6 +1608,7 @@ class Window(Adw.ApplicationWindow):
             on_count_down=on_count_down,
             on_template=self._save_as_template,
             on_times=self._show_draft if new else None,
+            find_time=self._find_time,
         )
         if new:
             editor.connect("closed", lambda _editor: self._show_draft(None))

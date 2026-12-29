@@ -38,7 +38,7 @@ Everyday things:
 - [x] Recent searches
 - [x] Recently Deleted, for 30 days
 - [x] Copy My Free Times
-- [ ] Find a time for everyone
+- [x] Find a time for everyone
 
 Tasks:
 
@@ -58,8 +58,8 @@ Data:
 
 - [x] Daily backups
 - [x] Restore a backup
-- [ ] Work Offline switch
-- [ ] Sync: how often, and on mobile data
+- [x] Work Offline switch
+- [x] Sync: how often, and on mobile data
 - [x] First start: a welcome page
 - [x] Bring calendars from other apps
 

@@ -48,7 +48,7 @@ tools/build-flatpak.sh
 To build a package of each kind, without installing anything, run these. They need `podman`, and put everything in `dist/`:
 
 ```sh
-tools/build-packages.sh   # an RPM, a deb, an AppImage and a Flatpak
+tools/build-packages.sh   # an RPM, a deb, an AppImage (with its .zsync file) and a Flatpak
 tools/test-packages.sh    # installs and uses each on clean systems, in containers
 ```
 
@@ -143,7 +143,7 @@ The event editor supports:
 - **Overlap warning** when the event clashes with another one.
 - **Location** with address suggestions as you type, **Show on map** (GNOME Maps, or OpenStreetMap in the browser), the **forecast** there when the event starts, and for shops, cafés and the like, their **opening hours**, with a warning when they're closed or close before the event ends (see [Weather and places](#weather-and-places)).
 - **Links and files** attached to the event.
-- **Guests:** invitations show who's invited and their answers (going, maybe, not going, no reply yet). When someone else invited you, **Going?** answers Yes, Maybe or No; your calendar's account (Google, Nextcloud, iCloud…) tells the organizer. In your own events in an online account, **Add Guest…** invites people by email; local calendars can't send invitations. Invitations you declined look faded in the views; ones you may go to, and events shown as Tentative, have a dashed outline.
+- **Guests:** invitations show who's invited and their answers (going, maybe, not going, no reply yet). When someone else invited you, **Going?** answers Yes, Maybe or No; your calendar's account (Google, Nextcloud, iCloud…) tells the organizer. In your own events in an online account, **Add Guest…** invites people by email; local calendars can't send invitations. **Find a Time** shows when you and your guests are free, within your working hours: Din asks your calendar's account, once you open it, and says whose times it couldn't find out. Invitations you declined look faded in the views; ones you may go to, and events shown as Tentative, have a dashed outline.
 - **Video meetings:** a Google Meet, Zoom, Microsoft Teams, Jitsi, Webex, Whereby or GoTo link in the location, link or notes gives the event a **Join** button, in the editor, in the reminder notification and in its right-click menu.
 - **Show as busy** and **Private:** free events (a reminder, a holiday) don't block your time for others, or in the overlap warning; private ones show others only the time.
 - **Travel time:** a preset or any number of minutes (**Custom…**), shown as a block before the event in the day and week views, with a “Time to Leave” notification. Stored the way Apple Calendar does, so it syncs with iPhones and Macs.
@@ -207,7 +207,7 @@ Add cities under **World Clocks** in the sidebar to see their current time and h
 **Check for Updates…** in the main menu asks github.com for the newest version, after saying so, and tells you what's new. Press **Download and Install** and Din does the rest: it downloads the file for your kind of Din from the release, checks it against the release's checksums, puts it in place and offers to restart. Nothing is downloaded or installed until you press it, and nothing about you or your calendars is sent.
 
 - **RPM and deb:** your system asks for your password, in its own window, because Din is installed for the whole computer. Din never sees the password. If you cancel, nothing changes.
-- **AppImage:** no password; the new file takes the old one's place, under the same name.
+- **AppImage:** no password; the new file takes the old one's place, under the same name. Programs that look after AppImages, such as AppImageUpdate, can update it too: it says where its updates are.
 - **Flatpak:** Din shows the steps instead, because a Flatpak can't install anything itself.
 
 Turn on **Check for Updates Automatically** in **Preferences → Online Extras** to have Din look once a day (it's off until you do).
@@ -358,6 +358,7 @@ src/din/
     search.py       what a search finds, and the recent searches
     dock.py         the bottom bar and its Preferences page
     deleted.py      Recently Deleted
+    findtime.py     Find a Time, the event dialog's page with times that suit the guests
     freetimes.py    Copy My Free Times
     tasks.py        task dialog and task rows
     print_dialog.py the print dialog with its preview
@@ -378,6 +379,7 @@ src/din/
   reminders.py    which reminders are due, and which the desktop shows itself
   waiting.py      the small helper that reminds while Din is closed (no GTK)
   handover.py     `din --quick-add` while Din is open: asks the open one (no GTK)
+  frozen.py       the question when the open one doesn't answer
   notify.py       the notifications, and the list of the coming ones
   desktop.py      .desktop entry, icon, start at login
   config.py       preferences, in GSettings (schema in data/)

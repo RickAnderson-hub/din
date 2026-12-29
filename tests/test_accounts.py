@@ -8,6 +8,7 @@ import base64
 import os
 import stat
 import threading
+import time
 from dataclasses import replace
 from datetime import datetime, timedelta
 
@@ -20,13 +21,16 @@ import gi
 
 gi.require_version("ECal", "2.0")
 from gi.repository import ECal
+from lxml import etree
 from test_eds import pump
+from test_findtime import ANSWER, ONE, freebusy
 from test_oauth import Service as SignInService
 from test_oauth import identity
 from test_sync import MKCOL, PASSWORD, USER, World, ics, titles
 
 from din.model import accounts, oauth
 from din.model.accounts import Accounts, links_of
+from din.model.caldav import C, D
 from din.model.eds import SHARED_PREFIX, AccountCalendar, Backend, ChangedError
 from din.model.models import Attendee, Event, Reply, Scope, Task
 from din.model.trash import Trash
@@ -382,6 +386,112 @@ def test_invitations(world, make):
     din.accounts.remove(account)
     pump(din.backend, lambda: not din.backend.writing)
     assert world.writes() == []
+
+
+def with_outbox(world, answer):
+    """The server also answers when people are busy (RFC 6638; Radicale itself doesn't)."""
+    asked = []
+
+    def hook(method, path, environ):
+        if path.endswith("/outbox/") and method == "POST":
+            asked.append(environ["wsgi.input"].read(int(environ["CONTENT_LENGTH"])).decode())
+            return answer()
+        return None
+
+    def after(method, _status, body):
+        if method != "PROPFIND" or b"schedule-outbox-URL" not in body:
+            return body
+        root = etree.fromstring(body)
+        for prop in list(root.iter(f"{C}schedule-outbox-URL")):  # among those it doesn't have
+            prop.getparent().remove(prop)
+        have = etree.SubElement(root.find(f"{D}response"), f"{D}propstat")
+        etree.SubElement(etree.SubElement(have, f"{D}prop"), f"{C}schedule-outbox-URL").append(
+            etree.fromstring(f'<href xmlns="DAV:">/{USER}/outbox/</href>')
+        )
+        etree.SubElement(have, f"{D}status").text = "HTTP/1.1 200 OK"
+        return etree.tostring(root)
+
+    world.hook, world.after = hook, after
+    return asked
+
+
+def ask_busy(din, who=("kim@example.org", "sam@example.org")):
+    got = []
+    cal = din.backend.calendar("copy-of-work")
+    cal.email = "ana@example.org"
+    din.accounts.busy_times(cal, list(who), NINE, TEN, "an-event", lambda *answer: got.append(answer))
+    pump(din.backend, lambda: got)
+    return got[0]
+
+
+def test_when_guests_are_busy(world, make):
+    din = make()
+    din.add(world)
+    assert ask_busy(din) == ({}, None)  # a server that doesn't do invitations: nobody is known
+
+    text = freebusy("kim@example.org", "FREEBUSY:20261126T090000Z/PT1H")
+    one = ONE.format(who="kim@example.org", status="2.0;Success", text=text)
+    other = ONE.format(who="sam@example.org", status="3.7;Unknown", text="")
+    body = ANSWER.format(one + other).encode()
+    asked = with_outbox(world, lambda: ("200 OK", [("Content-Type", "application/xml")], body))
+    found, problem = ask_busy(din)
+    assert problem is None and list(found) == ["kim@example.org"] and len(found["kim@example.org"]) == 1
+    [request] = asked
+    assert "ATTENDEE:mailto:sam@example.org" in request and "ORGANIZER:mailto:ana@example.org" in request
+    assert world.writes() == []
+
+
+def test_when_guests_are_busy_but_the_server_fails(world, make):
+    din = make()
+    din.add(world)
+    with_outbox(world, lambda: ("500 No", [], b""))
+    found, problem = ask_busy(din)
+    assert found is None and problem.kind == "server"
+    with_outbox(world, lambda: ("403 No", [], b""))
+    assert ask_busy(din)[1].kind == "server"  # the password is right: it isn't asked for again
+    # Closed before the answer came: nothing is told.
+    got = []
+    cal = din.backend.calendar("copy-of-work")
+    din.accounts.busy_times(cal, ["kim@example.org"], NINE, TEN, None, lambda *a: got.append(a)).cancel()
+    pump(din.backend, lambda: not any(t.name == "din-sync" for t in threading.enumerate()))
+    din.settled()
+    assert got == []
+
+
+def test_mobile_data_and_how_often(world, make, config, monkeypatch):
+    din = make()
+    account = din.add(world)
+    monkeypatch.setattr(din.accounts, "_network", Metered())
+    config["sync-metered"] = False
+    assert not din.accounts.sync(account.id)
+    assert din.accounts.sync(account.id, asked=True)  # Sync Now does, all the same
+    din.settled()
+    config["sync-metered"] = True
+    assert din.accounts.sync(account.id)
+    din.settled()
+
+    started = []
+    monkeypatch.setattr(din.accounts, "sync", lambda account_id, **_more: started.append(account_id))
+    din.accounts._tried = time.monotonic() - 16 * 60
+    config["sync-interval"] = 0  # only when asked
+    din.accounts._tick()
+    config["sync-interval"] = 30
+    din.accounts._tick()
+    assert started == []
+    config["sync-interval"] = 15
+    din.accounts._tick()
+    din.accounts._tick()  # not again right away
+    assert started == [account.id]
+
+
+class Metered:
+    """A connection that's charged by use."""
+
+    def get_network_metered(self):
+        return True
+
+    def get_network_available(self):
+        return True
 
 
 def test_reminders_while_din_is_closed(world, make):
