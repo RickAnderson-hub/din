@@ -4,11 +4,15 @@
 # Runs in an Ubuntu container where Din's deb is installed: makes one file of it and of
 # everything it uses, down to the C library, so it also runs on systems older than this one.
 # Only the graphics drivers come from the system it runs on (without them, GTK draws by itself).
-#   appimage.sh OUTPUT
+# Programs that keep AppImages up to date find new ones by what's written into it, and load only
+# what changed with the .zsync file that is made beside it. A release needs both files.
+#   appimage.sh OUTPUT VERSION
 set -euo pipefail
-here=$(dirname "$0"); out=$1; app=/tmp/AppDir; id=io.github.taara_apps.Din; lib=/usr/lib/x86_64-linux-gnu
+here=$(dirname "$0"); out=$1; version=$2; app=/tmp/AppDir; id=io.github.taara_apps.Din; lib=/usr/lib/x86_64-linux-gnu
 RUNTIME=https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
 RUNTIME_SHA256=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+HOME_PAGE=https://github.com/taara-apps/din
+UPDATES='gh-releases-zsync|taara-apps|din|latest|din-*-x86_64.AppImage.zsync'
 py=$(python3 -c 'import sys; print("python%d.%d" % sys.version_info[:2])')
 
 mkdir -p $app/usr/{bin,share,lib/python3} $app/lib
@@ -31,7 +35,8 @@ cp $lib/gio/modules/libgio{gnutls,openssl,gnomeproxy,libproxy}.so $app/gio/ 2>/d
 python3 "$here/appimage_libs.py" $app
 cp "$here/AppRun" "$here/appimage_start.py" $app/; chmod 755 $app/AppRun
 cp /usr/share/applications/$id.desktop /usr/share/icons/hicolor/scalable/apps/$id.svg $app/
-sed -i "s/^Exec=taara-din/Exec=AppRun/; /^DBusActivatable/d" $app/$id.desktop
+sed -i "s/^Exec=taara-din/Exec=AppRun/; /^DBusActivatable/d
+/^\[Desktop Entry\]/a X-AppImage-Name=Din\nX-AppImage-Version=$version\nX-AppImage-Arch=x86_64\nX-AppImage-Homepage=$HOME_PAGE\nX-AppImage-UpdateURL=$HOME_PAGE" $app/$id.desktop
 ln -s $id.svg $app/.DirIcon
 mkdir -p $app/usr/share/metainfo; cp /usr/share/metainfo/$id.metainfo.xml $app/usr/share/metainfo/
 mkdir -p $app/usr/share/doc  # the licences of what it brings
@@ -40,5 +45,7 @@ for d in /usr/share/doc/*/copyright; do install -Dm644 "$d" "$app/usr/share/doc/
     --invalidation-mode unchecked-hash -s $app $app/usr/lib $app/usr/share/taara-din || true
 chmod -R u+rwX,go+rX,go-w $app
 curl -fsSL -o /tmp/runtime "$RUNTIME"; echo "$RUNTIME_SHA256  /tmp/runtime" | sha256sum -c --quiet
+python3 "$here/appimage_update.py" /tmp/runtime "$UPDATES"
 mksquashfs $app /tmp/din.squashfs -root-owned -noappend -comp zstd -Xcompression-level 19 -b 256K -quiet -no-progress
 cat /tmp/runtime /tmp/din.squashfs >"$out"; chmod 755 "$out"
+name=$(basename "$out"); cd "$(dirname "$out")"; zsyncmake -u "$name" -o "$name.zsync" "$name"

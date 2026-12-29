@@ -62,13 +62,13 @@ appimage() {
     podman build -q -t din-appimage - <<'F' >/dev/null
 FROM docker.io/library/ubuntu:26.04
 RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes && apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
-    --no-install-recommends squashfs-tools curl ca-certificates glib-networking
+    --no-install-recommends squashfs-tools zsync curl ca-certificates glib-networking
 F
     podman run --rm --memory=3g --security-opt label=disable -v "$PWD/dist:/dist" -v "$PWD/build-aux/packages:/aux:ro" \
         din-appimage bash -euo pipefail -c '
 export DEBIAN_FRONTEND=noninteractive
 { apt-get update && apt-get install -y --no-install-recommends "/dist/taara-din-$1-x86_64.deb"; } >/tmp/log 2>&1 || { tail -30 /tmp/log; exit 1; }
-bash /aux/appimage.sh "/dist/din-$1-x86_64.AppImage"' - "$FULL"
+bash /aux/appimage.sh "/dist/din-$1-x86_64.AppImage" "$1"' - "$FULL"
 }
 
 flatpak_bundle() {

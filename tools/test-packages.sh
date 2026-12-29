@@ -87,6 +87,9 @@ else export DEBIAN_FRONTEND=noninteractive; log apt-get update; log apt-get inst
 export LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 IMAGE="/opt/my apps/Din.AppImage"
 mkdir -p "/opt/my apps"; cp "$(ls -t /dist/din-*.AppImage | head -1)" "$IMAGE"
 cd /opt; log "$IMAGE" --appimage-extract
+grep -qx "X-AppImage-Version=[0-9.+]*" squashfs-root/*.desktop && ls /dist/din-*.AppImage.zsync >/dev/null &&
+  "$IMAGE" --appimage-updateinformation | grep -q "^gh-releases-zsync|taara-apps|din|latest|" &&
+  echo "  ok   says where its updates are" || { echo "  FAIL its update information"; failed=1; }
 sed "s|\"\$here/appimage_start.py\"||; s|^here=.*|here=/opt/squashfs-root|" squashfs-root/AppRun >/opt/python; chmod +x /opt/python  # its Python, for the tests
 /opt/python /aux/try-inside.py files || failed=1
 printf "#!/bin/sh\nexec \"$IMAGE\" \"\$@\"\n" >/opt/din; chmod +x /opt/din
