@@ -152,3 +152,67 @@ def test_an_older_din_makes_way(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines() == ["old made way", "2.9.1 made way", "2.10.0 stays", "2.11.0 stays"]
+
+
+# A Din that hangs: it has the name, and GLib answers some calls for it, but it doesn't.
+FROZEN = """
+import sys, time
+from gi.repository import Gio
+from din import APP_ID
+
+app = Gio.Application(application_id=APP_ID)
+app.register(None)
+print("open", flush=True)
+time.sleep(float(sys.argv[1]))
+app.connect("activate", lambda _a: app.hold())
+from gi.repository import GLib
+GLib.timeout_add_seconds(20, app.quit)
+app.run([])
+"""
+
+END = f"""
+import signal, subprocess, sys, time
+import din, din.handover as handover
+handover.ANSWER_MS, handover.AGAIN_MS = 300, 300
+
+def start(seconds):
+    code = [sys.executable, "-c", {FROZEN!r}, str(seconds)]
+    one = subprocess.Popen(code, stdout=subprocess.PIPE, text=True)
+    assert one.stdout.readline() == "open\\n"
+    return one
+
+print("nobody", handover.frozen(), handover.can_end(), handover.end(), handover.replace_older())
+one = start(60)
+print("hangs", handover.frozen(), handover.replace_older(), handover.quick_add(), handover.can_end())
+print("ended", handover.end(), one.wait(timeout=5) == -signal.SIGTERM, handover.replace_older())
+busy = start(1)
+handover.AGAIN_MS = 5000
+print("only busy", handover.replace_older(), handover.quick_add())
+busy.kill()
+print("toolkit", [m for m in sys.modules if m.split(".")[-1] in ("Gtk", "Gdk", "Adw", "frozen")])
+"""
+
+
+@pytest.mark.skipif(not shutil.which("dbus-run-session"), reason="needs dbus-run-session")
+def test_one_that_hangs_can_be_ended(tmp_path):
+    """It would keep Din's name, and every later start would wait for it and then give up."""
+    result = subprocess.run(
+        ["dbus-run-session", "--", sys.executable, "-c", END],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env={
+            "PATH": "/usr/bin:/bin",
+            "PYTHONPATH": str(Path(din.__file__).parents[1]),
+            "XDG_RUNTIME_DIR": str(tmp_path),
+            "HOME": str(tmp_path),
+        },
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [
+        "nobody False False True True",
+        "hangs True False None True",
+        "ended True True True",
+        "only busy True True",
+        "toolkit []",
+    ]

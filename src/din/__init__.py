@@ -30,12 +30,21 @@ def main() -> int:
     if sys.argv[1:] == ["--quick-add"]:  # if Din is open already, that one shows it
         from .handover import quick_add
 
-        if quick_add():
+        shown = quick_add()
+        if shown is None:
+            from .frozen import make_way
+
+            shown = make_way() != "ended"
+        if shown:
             return 0
     elif not any(arg.startswith("--") for arg in sys.argv[1:]):
         from .handover import replace_older
 
-        replace_older()
+        if not replace_older():
+            from .frozen import make_way
+
+            if make_way() == "cancelled":
+                return 1
     from .application import main as run
 
     return run()

@@ -689,6 +689,7 @@ class Application(Adw.Application):
 
 def main() -> int:
     app = Application()
+    Gio.Application.set_default(app)  # frozen.py's question may have been it before
     status = app.run(sys.argv)
     if app.restart_after:
         waiting.restart()
