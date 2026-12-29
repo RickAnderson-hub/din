@@ -341,3 +341,19 @@ def test_the_gist_changes_only_with_what_a_person_sees():
     ):
         assert gist_of(*changed) != gist
     assert ical.gist([], ical.builtin_zone) != gist
+
+
+@pytest.mark.parametrize(
+    "trigger, minutes",
+    [
+        ("TRIGGER:-PT10M", 10),
+        ("TRIGGER;RELATED=START:-PT10M", 10),
+        ("TRIGGER;RELATED=END:-PT10M", None),  # before its end: kept, but not shown as "before"
+        ("TRIGGER;VALUE=DATE-TIME:20260101T080000Z", None),
+        ("TRIGGER:PT5M", 0),
+        ("ACTION:DISPLAY", None),
+    ],
+)
+def test_a_reminders_minutes_before_the_start(trigger, minutes):
+    alarm = I.Component.new_from_string(f"BEGIN:VALARM\r\n{trigger}\r\nEND:VALARM\r\n")
+    assert ical._alarm_minutes(alarm) == minutes

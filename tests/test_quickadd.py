@@ -526,3 +526,10 @@ def test_heldout_phrases():
 def test_odd_input_never_fails(text):
     ev = parse(text, datetime(2028, 3, 1, 9))
     assert ev.end > ev.start and len(ev.title) <= 500
+
+
+@pytest.mark.parametrize("text", ["Lunch @", "Lunch @ ", "Lunch at", "Lunch tomorrow @"])
+def test_a_place_not_typed_yet(text):
+    """While typing: nothing is after the @ yet."""
+    result = parse(text, datetime(2026, 11, 25, 9))
+    assert result.title.startswith("Lunch")

@@ -123,3 +123,69 @@ def test_a_tasks_notification_names_it(monkeypatch):
     [notice] = s._notices(DAY, DAY + timedelta(days=1))
     item = notice.item(DAY)
     assert item["task"] == "l\x1f2" and item["id"] == "task-l\x1f2" and item["day"] == "2026-11-25"
+
+
+class Loading:
+    """A calendar that may still be loading."""
+
+    def __init__(self, loaded=False, error=None):
+        self.loaded, self.error = loaded, error
+
+
+def test_nothing_is_checked_before_the_calendars_are_read(monkeypatch):
+    """Or a reminder missed since the last time would be gone: the check moves on from it."""
+    checks, idle = [], []
+    monkeypatch.setattr(reminders.GLib, "idle_add", idle.append)
+    backend = Backend()
+    s = service(monkeypatch, backend)
+    monkeypatch.setattr(s, "check", lambda: checks.append(1))
+    s._on_calendars()
+    s._tick()
+    assert not s._ready and not idle and not checks  # there are none yet
+    backend.calendars = {"a": Loading(loaded=True), "b": Loading()}
+    backend.task_lists = {"t": Loading()}
+    s._on_calendars()
+    backend.calendars["b"].loaded = True
+    s._on_calendars()
+    assert not s._ready and not idle  # the tasks aren't
+    backend.task_lists["t"].error = "offline"  # it won't: don't wait for it
+    s._on_calendars()
+    s._on_calendars()
+    assert s._ready and len(idle) == 1
+    idle[0]()
+    s._tick()
+    assert len(checks) == 2
+
+
+def test_a_snoozed_reminder_comes_back_once(monkeypatch):
+    now = datetime.now()
+    due = {"title": "Lunch", "at": (now - timedelta(minutes=1)).isoformat()}
+    later = {"title": "Dinner", "at": (now + timedelta(hours=1)).isoformat()}
+    s = service(monkeypatch, Backend(), snoozed=[due, later])
+    sent = []
+    monkeypatch.setattr(s, "_send", lambda item: sent.append(item["title"]))
+    s.check()
+    s.check()
+    assert sent == ["Lunch"] and s.config["snoozed"] == [later]
+
+
+def test_when_ready_waits_for_the_calendars_but_not_forever(monkeypatch):
+    looks, then = [], []
+    backend = Backend()
+    backend.busy = False
+    s = service(monkeypatch, backend)
+    monkeypatch.setattr(reminders.GLib, "timeout_add_seconds", lambda _s, look: looks.append(look))
+    s.when_ready(lambda: then.append(1))
+    look = looks[0]
+    assert look() and look() and not then
+    s._ready, backend.busy = True, True  # read, but still writing
+    assert look() and not then
+    backend.busy = False
+    assert not look() and then == [1]
+
+    s._ready = False
+    s.when_ready(lambda: then.append(2))
+    waited = 1
+    while looks[1]():
+        waited += 1
+    assert waited == reminders.READY_S and then == [1, 2]

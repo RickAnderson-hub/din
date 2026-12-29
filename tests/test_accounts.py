@@ -634,3 +634,14 @@ def test_access_taken_back_and_signing_in_again(world, make, google):
     assert in_browser(din, google, account)[1] is None
     din.settled()
     assert not din.accounts.problems
+
+
+def test_a_new_name_on_the_server_is_shown(world, make):
+    din = make()
+    account = din.add(world)
+    [link] = [link for link in account.used() if link.id == "copy-of-work"]
+    cal = din.backend.calendar(link.id)
+    old = cal.name
+    link.name = f"{old} and home"
+    din.backend.update_account(account)
+    pump(din.backend, lambda: cal.name == f"{old} and home")

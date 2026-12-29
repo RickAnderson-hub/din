@@ -1737,3 +1737,42 @@ def test_busy_days_after_one_occurrence_is_reported_gone(backend):
     backend._forget(cal, [ECal.ComponentId.new(late.event.uid, rid)])
     after = check_busy_days(backend, cal)
     assert after != before and "#e62d42" not in after[late.start.date()]
+
+
+def test_search_finds_the_next_time_of_a_repeating_event(backend, cal):
+    monday = datetime(2026, 9, 21, 9)
+    weekly = Event("Standup", monday, monday + timedelta(hours=1), freq="weekly")
+    once = Event("Standup lunch", monday - timedelta(days=30), monday - timedelta(days=30, hours=-1))
+    backend.create(cal.uid, weekly)
+    backend.create(cal.uid, once)
+    pump(backend, lambda: len(cal.items) == 2)
+
+    def starts(around):
+        found = backend.search("standup", around)
+        return {o.event.title: o.start for o in found if o.event.calendar == cal.uid}
+
+    assert starts(monday + timedelta(days=15)) == {
+        "Standup": monday + timedelta(days=21),
+        "Standup lunch": once.start,
+    }
+    assert starts(monday - timedelta(days=3))["Standup"] == monday
+
+
+def test_the_same_account_in_gnome_is_noticed():
+    from types import SimpleNamespace as Some
+
+    def told(url, identity="Kim@Example.org", enabled=True):
+        ext = Some(
+            get_calendar_enabled=lambda: enabled,
+            get_identity=lambda: identity,
+            get_calendar_url=lambda: url,
+        )
+        source = Some(get_extension=lambda _name: ext, get_display_name=lambda: "Kim's")
+        registry = Some(list_enabled=lambda _name: [source])
+        return Backend.also_in_gnome(
+            Some(registry=registry), "https://dav.example.org/kim/", "kim@example.org"
+        )
+
+    assert told("https://dav.example.org/") == told(None) == "Kim's"  # not every one says where
+    assert told("https://other.example.com/") == ""  # the same address, but another server
+    assert told("https://dav.example.org/", identity="sam@example.org") == told(None, enabled=False) == ""

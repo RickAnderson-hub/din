@@ -66,8 +66,10 @@ def test_moved_new_and_deleted(motion):
     placed, leaving = draw(motion, after)
     assert placed["moved", after[0].start] == ((50, 450, 90, 50), 1)
     assert placed["same", after[1].start] == (box(after[1]), 1)
-    assert placed["new", after[2].start][1] == 0.5
+    # It grows in around its middle, and what's gone shrinks around its own.
+    assert placed["new", after[2].start] == (pytest.approx((2.25, 801.25, 85.5, 47.5)), 0.5)
     assert leaving == [("deleted", 0.5)]
+    assert [b for _o, b, _opacity in motion.leaving()] == [pytest.approx((1.8, 701, 86.4, 48))]
     motion._t = 1
     placed, leaving = draw(motion, after)
     assert placed["moved", after[0].start] == (box(after[0]), 1) and not leaving
@@ -104,3 +106,18 @@ def test_another_page_doesnt_glide(motion):
     draw(motion, [occ("a")])
     motion.change("week 2", [occ("a", days=7)])
     assert motion._t == 1
+
+
+def test_scrolling_again_goes_on_from_where_it_will_end():
+    from types import SimpleNamespace
+
+    from gi.repository import Adw
+
+    adjustment = SimpleNamespace(get_value=lambda: 100)
+    state = SimpleNamespace(get_state=lambda: Adw.AnimationState.PLAYING)
+    widget = SimpleNamespace()
+    assert module.heading_to(widget, adjustment) == 100
+    widget._din_glide, widget._din_glide_end = state, 400
+    assert module.heading_to(widget, adjustment) == 400
+    state.get_state = lambda: Adw.AnimationState.FINISHED
+    assert module.heading_to(widget, adjustment) == 100

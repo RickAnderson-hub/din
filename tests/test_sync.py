@@ -827,3 +827,19 @@ def test_scrambled_lists():
             caldav.read_multistatus(bytes(body))
         except DavError:
             pass
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "<html>Sign in</html>",
+        "BEGIN:VEVENT\r\nUID:a\r\nEND:VEVENT\r\n",  # an event, but not in a calendar
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n",
+        "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:b\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+    ],
+)
+def test_what_isnt_one_event_is_refused(text):
+    """A server's answer can be anything: it's a ValueError, that sync knows how to handle."""
+    with pytest.raises(ValueError):
+        sync.parse_object(text, "events")
