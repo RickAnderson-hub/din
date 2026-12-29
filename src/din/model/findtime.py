@@ -5,12 +5,25 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from .freetimes import STEP, Span
 from .workhours import Hours
+
+
+def _together(spans: Iterable[Span]) -> tuple[list[datetime], list[datetime]]:
+    """When the taken times begin and end, those that touch as one."""
+    starts, ends = [], []
+    for start, end in sorted(spans):
+        if ends and start <= ends[-1]:
+            ends[-1] = max(ends[-1], end)
+        else:
+            starts.append(start)
+            ends.append(end)
+    return starts, ends
 
 
 @dataclass(frozen=True)
@@ -28,7 +41,7 @@ def choices(
 ) -> list[Choice]:
     """Every time from now on that an event this long fits in the hours of the days, on the
     hour and the half hour, with who is busy then. busy: each one's taken times."""
-    taken = {who: sorted(spans) for who, spans in busy.items()}
+    taken = {who: _together(spans) for who, spans in busy.items()}
     out = []
     for day, (opens, closes) in days:
         midnight = datetime.combine(day, time())
@@ -38,7 +51,8 @@ def choices(
             if start >= now:
                 # One without a length still needs its moment free.
                 until = max(end, start + timedelta(minutes=1))
-                who = [w for w, spans in taken.items() if any(a < until and b > start for a, b in spans)]
+                # Of those that begin before it's over, the last also ends last.
+                who = [w for w, (a, b) in taken.items() if (n := bisect_left(a, until)) and b[n - 1] > start]
                 out.append(Choice(start, end, tuple(who)))
             start += STEP
     return out

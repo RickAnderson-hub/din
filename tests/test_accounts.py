@@ -458,6 +458,16 @@ def test_when_guests_are_busy_but_the_server_fails(world, make):
     assert got == []
 
 
+def test_the_guests_go_only_to_the_accounts_own_server(world, make, monkeypatch):
+    din = make()
+    din.add(world)
+    asked = with_outbox(world, lambda: ("307 Over there", [("Location", "https://evil.invalid/")], b""))
+    assert ask_busy(din)[1].kind == "insecure" and len(asked) == 1
+    monkeypatch.setattr("din.model.caldav.MAX_ANSWER", 100_000)
+    with_outbox(world, lambda: ("200 OK", [], b" " * 200_000))
+    assert ask_busy(din)[1].detail == "The answer is too long"
+
+
 def test_mobile_data_and_how_often(world, make, config, monkeypatch):
     din = make()
     account = din.add(world)

@@ -1073,6 +1073,8 @@ def parse_calendar(text: str) -> tuple[list[I.Component], list[I.Component]]:
 def busy_request(me: str, who: Iterable[str], start: datetime, end: datetime, uid: str | None) -> str:
     """What a calendar server is asked with (RFC 6638): when these people are busy.
     uid: an event that doesn't count, as it's the one to find a time for."""
+    if not me.isprintable():
+        raise ValueError("Not an address")
     utc = I.Timezone.get_utc_timezone()
 
     def at(moment: datetime) -> I.Time:
@@ -1085,7 +1087,8 @@ def busy_request(me: str, who: Iterable[str], start: datetime, end: datetime, ui
     asked.set_dtend(at(end))
     asked.add_property(I.Property.new_organizer(f"mailto:{me}"))
     for email in who:
-        asked.add_property(I.Property.new_attendee(f"mailto:{email}"))
+        if email.isprintable():  # libical would write a line break as one: a line of its own
+            asked.add_property(I.Property.new_attendee(f"mailto:{email}"))
     if uid:  # as Apple's servers know it; others leave it aside
         mask = I.Property.new_x(uid)
         mask.set_x_name("X-CALENDARSERVER-MASK-UID")
@@ -1100,24 +1103,35 @@ def busy_request(me: str, who: Iterable[str], start: datetime, end: datetime, ui
 
 def busy_times(comp: I.Component) -> tuple[str, list[tuple[datetime, datetime]]]:
     """From an answer: whose it is (in small letters), and when they're busy. Tentative
-    counts too: that time is spoken for."""
+    counts too: that time is spoken for. Raises ValueError if any of it can't be read, as
+    that person would look free then."""
     if comp.isa() == I.ComponentKind.VCALENDAR_COMPONENT:
         comp = comp.get_first_component(I.ComponentKind.VFREEBUSY_COMPONENT)
         if comp is None:
             return "", []
     whose = comp.get_first_property(I.PropertyKind.ATTENDEE_PROPERTY)
     spans = []
+    for wrong in properties(comp, I.PropertyKind.XLICERROR_PROPERTY):  # libical left it out
+        if "FREEBUSY" in (wrong.get_value_as_string() or ""):
+            raise ValueError("Busy times that can't be read")
     for prop in properties(comp, I.PropertyKind.FREEBUSY_PROPERTY):
         kind = prop.get_first_parameter(I.ParameterKind.FBTYPE_PARAMETER)
         if kind is not None and kind.get_fbtype() == I.ParameterFbtype.FREE:
             continue
         period = prop.get_freebusy()
         first, last = period.get_start(), period.get_end()
-        if first.is_null_time():
+        if first.is_null_time():  # "FREEBUSY:", never
             continue
-        start = to_local(first)
-        length = timedelta(seconds=period.get_duration().as_int())
-        end = start + length if last.is_null_time() else to_local(last)
+        try:
+            if not (first.is_valid_time() and last.is_valid_time()):
+                raise ValueError("A time that doesn't exist")
+            start = to_local(first)
+            length = timedelta(seconds=period.get_duration().as_int())
+            end = start + length if last.is_null_time() else to_local(last)
+        except (OverflowError, OSError) as e:
+            raise ValueError("A time too far away") from e
+        if end < start:  # also a length too big for libical
+            raise ValueError("It ends before it begins")
         if end > start:
             spans.append((start, end))
     return (email_of(whose.get_attendee()).casefold() if whose else ""), sorted(spans)

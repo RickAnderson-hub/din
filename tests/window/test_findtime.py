@@ -145,3 +145,24 @@ def test_working_offline_asks_nobody(din, asked):
 
 def test_not_without_guests(din, asked):
     assert form(din, guests=("ana@example.org",))._find_row is None
+
+
+def test_a_guests_name_is_only_text(din, asked, capfd):
+    """Anyone can write an invitation."""
+    name = "<b>Bob</b> & <a href='https://evil.invalid'>friends</a>"
+    din.reply({KIM.casefold(): [(NINE - timedelta(days=1), NINE + timedelta(days=30))]})
+    event = Event("Plan", NINE, NINE + HOUR, calendar=din.window.default_calendar())
+    event.organizer = Attendee("ana@example.org")
+    event.attendees = [Attendee(KIM, name), Attendee(SAM, name)]
+    din.window._editor(event, "Event", lambda *_a: None)
+    din.wait(din.window.get_visible_dialog)
+    din.settle()
+    editor = din.window.get_visible_dialog()
+    capfd.readouterr()
+    editor._find_row.emit("activated")
+    din.pause(0.5)
+    page = editor.nav.get_visible_page()
+    row = din.find(page, Adw.ActionRow, lambda r: r.get_subtitle() == f"Busy: {name}")
+    assert din.find(row, Gtk.Label, lambda w: w.get_text() == f"Busy: {name}")
+    assert din.find(page, Gtk.Label, lambda w: "couldn’t find out" in w.get_text() and name in w.get_text())
+    assert "markup" not in capfd.readouterr().err

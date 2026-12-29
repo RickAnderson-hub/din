@@ -47,13 +47,13 @@ def frozen(wait: int | None = None) -> bool:
     return False
 
 
-def _owner() -> int | None:
-    """The process that has Din's name on the bus."""
+def _owner(of: str = APP_ID) -> int | None:
+    """The process that has Din's name, or another one, on the bus."""
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
     name = "org.freedesktop.DBus"
     ask = "GetConnectionUnixProcessID"
     with suppress(GLib.Error):  # none has it
-        args = GLib.Variant("(s)", (APP_ID,))
+        args = GLib.Variant("(s)", (of,))
         return bus.call_sync(name, "/", name, ask, args, None, 0, ANSWER_MS, None).unpack()[0]
     return None
 
@@ -66,7 +66,11 @@ def _program(pid: int) -> str:
 
 
 def can_end() -> bool:
-    """From a Flatpak, other programs can't be ended, nor even seen."""
+    """Not from a Flatpak or another container that counts programs for itself: the number
+    the bus gives could be a program there that has nothing to do with Din."""
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)  # kept: it closes with its last user
+    if _owner(bus.get_unique_name()) != os.getpid():
+        return False
     return not Path("/.flatpak-info").exists() and bool(_program(_owner() or 0))
 
 
@@ -76,15 +80,21 @@ def end() -> bool:
         pid = _owner()
         if pid is None:
             return True
-        program = _program(pid)
-        if not program or pid == os.getpid():
+        if not can_end() or pid == os.getpid():
             return False
+        program = _program(pid)
         if program == "xdg-dbus-proxy":  # speaks for a Flatpak: that has to be ended, not this
             with suppress(OSError, subprocess.SubprocessError):
                 subprocess.run(["flatpak", "kill", APP_ID], timeout=END_S, capture_output=True)  # noqa: S603, S607
         else:
-            with suppress(ProcessLookupError):
-                os.kill(pid, how)
+            # Held on to, then looked at again: its number can't pass to another program now.
+            with suppress(OSError):
+                held = os.pidfd_open(pid)
+                try:
+                    if _owner() == pid:
+                        signal.pidfd_send_signal(held, how)
+                finally:
+                    os.close(held)
         until = time.monotonic() + END_S
         while time.monotonic() < until:
             if _owner() != pid:

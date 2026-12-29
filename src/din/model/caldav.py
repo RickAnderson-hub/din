@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import datetime
 from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
@@ -34,6 +34,7 @@ from .freetimes import Span
 
 TIMEOUT_S = 30
 MAX_REDIRECTS = 5
+MAX_ANSWER = 256_000_000  # bytes, unpacked; the biggest real ones are a few dozen events with files in them
 AT_ONCE = 50  # events asked for in one request
 
 D = "{DAV:}"
@@ -204,7 +205,8 @@ def read_busy(body: bytes) -> dict[str, list[Span]]:
             continue
         if not comp.count_components(I.ComponentKind.VFREEBUSY_COMPONENT):
             continue
-        out[who] = ical.busy_times(comp)[1]
+        with suppress(ValueError):
+            out[who] = ical.busy_times(comp)[1]
     return out
 
 
@@ -251,6 +253,21 @@ class Client(dav.DAVClient):
     def __init__(self, home: str, stop: Gio.Cancellable | None, **options):
         self._home, self._stop = home, stop
         super().__init__(home, enable_rfc6764=False, rate_limit_handle=False, **options)
+        self._whole, self.session.request = self.session.request, self._bounded
+
+    def _bounded(self, *args, **options):
+        """What the package asks with, but an answer without an end doesn't fill the memory."""
+        answer = self._whole(*args, **{**options, "stream": True})
+        parts, size = [], 0
+        for part in answer.iter_content(65536):
+            size += len(part)
+            stopped = self._stop is not None and self._stop.is_cancelled()
+            if size > MAX_ANSWER or stopped:
+                answer.close()
+                raise DavError(STOPPED) if stopped else DavError(SERVER, "The answer is too long")
+            parts.append(part)
+        answer._content, answer._content_consumed = b"".join(parts), True  # as reading .content does
+        return answer
 
     def request(self, url, method="GET", body="", headers=None, *rest):
         for _n in range(MAX_REDIRECTS):

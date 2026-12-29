@@ -4,6 +4,7 @@
 """Find a Time: which times suit everyone, and what calendar servers say about them."""
 
 from datetime import date, datetime, timedelta
+from time import monotonic
 
 import gi
 import pytest
@@ -97,6 +98,45 @@ def test_who_isnt_known_never_looks_free():
         + ONE.format(who="ida@example.org", status="2.0;Success", text=freebusy("ida@example.org"))
     ).encode()
     assert read_busy(body) == {"ida@example.org": []}  # she's free all the time
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "20261126T090000Z/P99999999D",  # more than libical can count
+        "99991231T230000Z/P9D",
+        "20269999T999999Z/PT1H",
+        "20261126T090000Z/-PT5H",
+        "lol/wut",
+        "20261126T090000Z/PT1H,lol",
+    ],
+)
+def test_busy_times_that_cant_be_read_arent_free_ones(line):
+    """And they don't keep the others from being shown."""
+    body = ANSWER.format(
+        ONE.format(who="kim@x.org", status="2.0", text=freebusy("kim@x.org", f"FREEBUSY:{line}"))
+        + ONE.format(who="sam@x.org", status="2.0", text=freebusy("sam@x.org", "FREEBUSY:"))
+    ).encode()
+    assert read_busy(body) == {"sam@x.org": []}
+
+
+def test_a_flood_of_busy_times_is_quick():
+    many = [(at(0) + timedelta(seconds=n), at(0) + timedelta(seconds=n + 1)) for n in range(0, 200_000, 2)]
+    began = monotonic()
+    assert starts({"kim": many}, hours=(0, 1440)) == []
+    assert monotonic() - began < 2
+
+
+@pytest.mark.parametrize("end", ["\n", "\r\n", "\r"])
+def test_an_address_cant_add_lines_to_the_request(end):
+    trick = f"kim@example.org{end}ATTENDEE:mailto:evil@example.org"
+    text = ical.busy_request("ana@example.org", [trick, "sam@example.org"], at(9), at(17), f"u{end}EVIL:1")
+    lines = text.replace("\r\n ", "").splitlines()
+    assert [row for row in lines if row.startswith(("ATTENDEE", "EVIL"))] == [
+        "ATTENDEE:mailto:sam@example.org"
+    ]
+    with pytest.raises(ValueError):
+        ical.busy_request(trick, ["sam@example.org"], at(9), at(17), None)
 
 
 @pytest.mark.parametrize("body", [b"<html/>", b"", b"<!DOCTYPE x><x/>", ANSWER.encode()[:80]])

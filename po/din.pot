@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 02:32+0000\n"
+"POT-Creation-Date: 2026-12-29 03:17+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1826,7 +1826,7 @@ msgstr[1] ""
 
 #: src/din/widgets/countdowns.py:78 src/din/widgets/deleted.py:43
 #: src/din/widgets/deleted.py:46 src/din/widgets/draw.py:185
-#: src/din/widgets/findtime.py:195 src/din/widgets/freetimes.py:40
+#: src/din/widgets/findtime.py:196 src/din/widgets/freetimes.py:40
 #: src/din/widgets/pickers.py:24 src/din/widgets/timegrid.py:177
 msgid "%a, %b %-d"
 msgstr ""
@@ -2894,12 +2894,12 @@ msgstr ""
 msgid "These suit the most people"
 msgstr ""
 
-#: src/din/widgets/findtime.py:194
+#: src/din/widgets/findtime.py:195
 #, python-brace-format
 msgid "{day}, {times}"
 msgstr ""
 
-#: src/din/widgets/findtime.py:198
+#: src/din/widgets/findtime.py:201
 #, python-brace-format
 msgid "Busy: {names}"
 msgstr ""

@@ -184,6 +184,9 @@ def start(seconds):
 print("nobody", handover.frozen(), handover.can_end(), handover.end(), handover.replace_older())
 one = start(60)
 print("hangs", handover.frozen(), handover.replace_older(), handover.quick_add(), handover.can_end())
+real, handover._owner = handover._owner, lambda *_a: 4242  # numbers that aren't ours: a container's
+print("container", handover.can_end(), handover.end())
+handover._owner = real
 print("ended", handover.end(), one.wait(timeout=5) == -signal.SIGTERM, handover.replace_older())
 busy = start(1)
 handover.AGAIN_MS = 5000
@@ -212,6 +215,7 @@ def test_one_that_hangs_can_be_ended(tmp_path):
     assert result.stdout.splitlines() == [
         "nobody False False True True",
         "hangs True False None True",
+        "container False False",
         "ended True True True",
         "only busy True True",
         "toolkit []",

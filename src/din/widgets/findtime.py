@@ -190,15 +190,15 @@ class FindTimePage(Adw.NavigationPage):
         )
         names = {YOU: _("You"), **self._guests}
         for choice in times:
-            row = Adw.ActionRow(
-                title=_("{day}, {times}").format(
+            row = Adw.ActionRow(use_markup=False, activatable=True)
+            row.set_title(
+                _("{day}, {times}").format(
                     day=choice.start.strftime(date_format(N_("%a, %b %-d"))),
                     times=fmt_time_range(choice.start, choice.end),
-                ),
-                subtitle=_("Busy: {names}").format(names=", ".join(names[who] for who in choice.busy)),
-                use_markup=False,
-                activatable=True,
+                )
             )
+            # Once it's there: before, it would be read as markup, and anyone can choose a name.
+            row.set_subtitle(_("Busy: {names}").format(names=", ".join(names[who] for who in choice.busy)))
             row.connect("activated", lambda _r, start=choice.start: self._on_pick(start))
             group.add(row)
         return group

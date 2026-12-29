@@ -26,7 +26,9 @@ from pathlib import Path
 import gi
 
 gi.require_version("EDataServer", "1.2")
+gi.require_version("ICalGLib", "3.0")
 from gi.repository import EDataServer, Gio, GLib, GObject
+from gi.repository import ICalGLib as I
 
 from . import ical
 from .files import ACCOUNTS_DIR, atomic_write
@@ -519,9 +521,15 @@ class Accounts(GObject.Object):
 
         def came(client, result) -> None:
             found: dict[str, list[Span]] = {}
+            unread = set()
             try:
                 for comp in client.get_free_busy_finish(result)[1]:
-                    person, spans = ical.busy_times(comp.get_icalcomponent())
+                    try:
+                        person, spans = ical.busy_times(comp.get_icalcomponent())
+                    except ValueError:
+                        whose = comp.get_icalcomponent().get_first_property(I.PropertyKind.ATTENDEE_PROPERTY)
+                        unread.add(ical.email_of(whose.get_attendee()).casefold() if whose else "")
+                        continue
                     if person:
                         found.setdefault(person, []).extend(spans)
             except GLib.Error as e:
@@ -530,7 +538,7 @@ class Accounts(GObject.Object):
 
                     over(None, DavError(SERVER, e.message))
                     return
-            over(found, None)
+            over({who: spans for who, spans in found.items() if who not in unread}, None)
 
         cal.client.get_free_busy(int(start.timestamp()), int(end.timestamp()), who, stop, came)
 
