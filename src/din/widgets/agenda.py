@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import time as clock
+from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
 
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
@@ -21,6 +22,8 @@ from .tasks import task_row
 DAYS = 30
 KEEP_SECONDS = 60  # its rows, once another view is shown
 BUILD_SECONDS = 0.012  # time spent building rows before letting the window draw
+BATCH = 100  # rows built at a time: the next ones once you scroll near the end
+AHEAD = 3  # screens: how near that is
 
 
 def day_names(d: date) -> tuple[str, str]:
@@ -68,6 +71,9 @@ class AgendaView(Gtk.ScrolledWindow):
         self._occs: list[Occurrence] = []
         self._letting_go = 0  # the timer that drops the rows of a view no longer shown
         self._generation = 0  # of set_occurrences calls, to stop building for older ones
+        self._at_once = True  # the rows being built are shown one by one, not together
+        self._waiting: Iterator[bool] | None = None  # the days still to build, until you scroll
+        self._built_for: date | None = None  # the anchor that _days belongs to
         self._box = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
             spacing=20,
@@ -92,6 +98,8 @@ class AgendaView(Gtk.ScrolledWindow):
         stack.add_named(self._empty, "empty")
         self._stack = stack
         self.set_child(stack)
+        for signal in ("changed", "value-changed"):
+            self.get_vadjustment().connect(signal, lambda _a: self._go_on())
 
     # -- interface shared with the other views --------------------------------
 
@@ -116,7 +124,7 @@ class AgendaView(Gtk.ScrolledWindow):
     def _drop_rows(self) -> bool:
         self._letting_go = 0
         self._generation += 1  # stops building the rest
-        self._occs, self._days, self._rows = [], {}, []
+        self._occs, self._days, self._rows, self._waiting = [], {}, [], None
         self._remove_sections(set())
         self.host.trimmer.soon()
         return GLib.SOURCE_REMOVE
@@ -143,70 +151,112 @@ class AgendaView(Gtk.ScrolledWindow):
                 tasks_by_day.setdefault(task.due_date, []).append(task)
         # Building rows is slow, so a day is only built again when what it shows
         # changed. Changed events and tasks are new objects, so identity tells.
-        backend, today, twelve_hour = self.host.backend, date.today(), uses_12h_clock()
-        now, self._stacked = datetime.now(), self.host.narrow
+        self._stacked = self.host.narrow
         old, self._days, self._rows = self._days, {}, []
         todo = []
         for d in sorted(set(by_day) | set(tasks_by_day)):
-            shown = (
-                today,
-                twelve_hour,
-                self._stacked,
-                tuple(id(t) for t in tasks_by_day.get(d, [])),
-                tuple(
-                    (
-                        id(o.event),
-                        o.start,
-                        o.end,
-                        o.color,
-                        getattr(backend.calendar(o.event.calendar), "name", ""),
-                        self.host.place_warning(o),
-                        o.end <= now,
-                    )
-                    for o in by_day.get(d, [])
-                ),
-            )
+            events, tasks = by_day.get(d, []), tasks_by_day.get(d, [])
             day = old.get(d)
-            todo.append(
-                (
-                    d,
-                    shown,
-                    day if day and day[0] == shown else None,
-                    by_day.get(d, []),
-                    tasks_by_day.get(d, []),
-                )
-            )
-        self._remove_sections({day[1] for _d, _shown, day, _o, _t in todo if day})
+            todo.append((d, day if day and day[0] == self._shows(events, tasks) else None, events, tasks))
+        self._remove_sections({day[1] for _d, day, _o, _t in todo if day})
         self._stack.set_visible_child_name("list" if todo else "empty")
+        # The same period again: as far down as it was, so that nothing jumps.
+        reached = max(old, default=None) if self._built_for == self.anchor else None
+        self._built_for = self.anchor
         self._generation += 1
-        self._build(self._generation, todo, None)
+        self._at_once, self._waiting = True, None
+        self._build(self._generation, self._steps(todo, reached or start.date()))
 
-    def _build(
-        self, generation: int, todo: list, previous: Gtk.Widget | None, ready: list[Gtk.Widget] | None = None
-    ) -> bool:
-        """Put the days in todo in place, building the new ones. A long agenda is
-        built a little at a time so the window keeps drawing: the first days
-        appear at once, the rest are built between frames and shown together
-        (adding them one by one would lay out the growing list each time)."""
+    def _shows(self, occs: list[Occurrence], tasks: list) -> tuple:
+        """All that a day's rows depend on."""
+        backend, now = self.host.backend, datetime.now()
+        return (
+            now.date(),
+            uses_12h_clock(),
+            self._stacked,
+            tuple(id(t) for t in tasks),
+            tuple(
+                (
+                    id(o.event),
+                    o.start,
+                    o.end,
+                    o.color,
+                    getattr(backend.calendar(o.event.calendar), "name", ""),
+                    self.host.place_warning(o),
+                    o.end <= now,
+                )
+                for o in occs
+            ),
+        )
+
+    def _build(self, generation: int, steps: Iterator[bool]) -> bool:
+        """Put the days in place, building the new ones a little at a time, so that the
+        window keeps drawing: the first rows appear at once, the others are built between
+        frames and shown together (adding them one by one would lay out the growing list
+        each time)."""
         if generation != self._generation:
             return GLib.SOURCE_REMOVE  # the agenda changed again meanwhile
         stop = clock.perf_counter() + BUILD_SECONDS
-        while todo:
-            d, shown, day, occs, tasks = todo.pop(0)
-            if day is None:
-                day = (shown, *self._section(d, occs, tasks))
-            self._days[d] = day
-            self._rows.extend(day[2])
-            if ready is None:
-                previous = self._place(day[1], previous)
-            else:
-                ready.append(day[1])
-            if todo and clock.perf_counter() > stop:
-                GLib.idle_add(self._build, generation, todo, previous, [] if ready is None else ready)
-                return GLib.SOURCE_REMOVE
-        for section in ready or []:
-            previous = self._place(section, previous)
+        for enough in steps:
+            if enough:
+                self._at_once, self._waiting = False, steps
+                break
+            if clock.perf_counter() > stop:
+                self._at_once = False
+                GLib.idle_add(self._build, generation, steps)
+                break
         return GLib.SOURCE_REMOVE
+
+    def _go_on(self) -> None:
+        """Scrolled, or laid out: near the end of what's built, build more."""
+        at = self.get_vadjustment()
+        if self._waiting and at.get_value() + (1 + AHEAD) * at.get_page_size() >= at.get_upper():
+            steps, self._waiting = self._waiting, None
+            GLib.idle_add(self._build, self._generation, steps)
+
+    def _steps(self, todo: list, reached: date) -> Iterator[bool]:
+        """Builds a row with each step. True: enough for now (but not before the day reached)."""
+        previous, ready, count = None, [], 0
+        for n, (d, day, occs, tasks) in enumerate(todo, 1):
+            if day is not None:
+                section = day[1]
+                self._rows.extend(day[2])
+            else:
+                section, listbox = self._section(d)
+                rows, late = [], []
+                shown = self._shows(occs, tasks)
+                if in_place := self._at_once:
+                    previous = self._place(section, previous)
+                for it in (*occs, *tasks):
+                    if isinstance(it, Occurrence):
+                        row = self._row(it, d)
+                        rows.append(row)
+                        self._rows.append(row)
+                    else:
+                        row = self._task_row(it)
+                    if self._at_once:
+                        listbox.append(row)
+                    else:
+                        late.append(row)
+                    yield False
+                for row in late:
+                    listbox.append(row)
+                day = (shown, section, rows)
+                if in_place:
+                    section = None
+            self._days[d] = day
+            if section is not None and self._at_once:
+                previous = self._place(section, previous)
+            elif section is not None:
+                ready.append(section)
+            count += len(occs) + len(tasks)
+            enough = count >= BATCH and d >= reached and n < len(todo)
+            if enough or n == len(todo):
+                for section in ready:
+                    previous = self._place(section, previous)
+                ready, count = [], 0
+            if enough:
+                yield True
 
     def _place(self, section: Gtk.Widget, previous: Gtk.Widget | None) -> Gtk.Widget:
         if section.get_parent() is None:
@@ -215,8 +265,8 @@ class AgendaView(Gtk.ScrolledWindow):
             self._box.reorder_child_after(section, previous)
         return section
 
-    def _section(self, d: date, occs: list[Occurrence], tasks: list) -> tuple[Gtk.Widget, list]:
-        """A day's heading and its list of events and tasks."""
+    def _section(self, d: date) -> tuple[Gtk.Widget, Gtk.ListBox]:
+        """A day's heading, and the list for its events and tasks."""
         side = Gtk.Orientation.VERTICAL if self._stacked else Gtk.Orientation.HORIZONTAL
         section = Gtk.Box(orientation=side, spacing=8 if self._stacked else 16)
         name, day = day_names(d)
@@ -239,13 +289,8 @@ class AgendaView(Gtk.ScrolledWindow):
             css_classes=["boxed-list", "agenda-list"],
         )
         listbox.connect("row-activated", self._on_row_activated)
-        rows = [self._row(occ, d) for occ in occs]
-        for row in rows:
-            listbox.append(row)
-        for task in tasks:
-            listbox.append(self._task_row(task))
         section.append(listbox)
-        return section, rows
+        return section, listbox
 
     def _on_row_activated(self, _list, row) -> None:
         if hasattr(row, "occurrence"):
