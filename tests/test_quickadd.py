@@ -256,6 +256,9 @@ HURRIED = [
     ("Dentist every 1st", "Dentist monthly on the 1st"),
     ("Dentist every 2 weeks on monday 7am", "Dentist every other monday 7am"),
     ("Dentist fri 2 oct to sun 4 oct", "Dentist oct 2-4"),
+    ("Dentist friday the 2nd 3pm", "Dentist oct 2 3pm"),
+    ("Dentist mondays and friday 7am", "Dentist every monday and friday 7am"),
+    ("Dentist tuesdays starting on 6 october 7am", "Dentist every tuesday 6 october 7am"),
 ]
 # Nearly a day or a time, but not one: the title stays as it was typed.
 NOT_MISTAKES = [
@@ -273,6 +276,11 @@ NOT_MISTAKES = [
     ("5th grade 3pm tomorrow", "5th grade"),
     ("Everyday carry talk friday 2pm", "Everyday carry talk"),
     ("Mocktober 5 friday", "Mocktober 5"),
+    ("Sunday roast saturday 6pm", "Sunday roast"),
+    ("Friday prayers 5 january 1pm", "Friday prayers"),
+    ("Monday report on friday", "Monday report"),
+    ("Read Fridays with Nan tomorrow", "Read Fridays with Nan"),
+    ("Buy reminder cards friday", "Buy reminder cards"),
     ("Midday meal ideas friday 9am", "Midday meal ideas"),
 ]
 
@@ -287,6 +295,33 @@ def test_small_mistakes_are_forgiven(text, meant):
 def test_what_is_no_mistake_stays(text, title):
     ev = p(text)
     assert (ev.title, ev.freq) == (title, "none")
+
+
+@pytest.mark.parametrize(
+    ("text", "minutes"),
+    [
+        ("Dentist tomorrow 5pm remind 10 min before", 10),
+        ("Dentist tomorrow 5pm for 1 hour, remind me half an hour before", 30),
+        ("Dentist tomorrow 5pm with a 2 hour reminder", 120),
+        ("Dentist tomorrow 5pm reminder 1.5 hours", 90),
+        ("Remind me 1 day before Dentist tomorrow 5pm", 1440),
+        ("Dentist tomorrow all day remind me the day before", 900),  # at 9:00 that day
+        ("Dentist tomorrow 5pm", None),
+        ("Remind me to Dentist tomorrow 5pm", None),
+    ],
+)
+def test_a_reminder_can_be_said(text, minutes):
+    ev = p(text)
+    assert (ev.title, ev.reminder) == ("Dentist", minutes)
+    assert ev.end - ev.start == timedelta(days=1 if ev.all_day else 0, hours=0 if ev.all_day else 1)
+
+
+def test_which_day_it_is_when_there_are_two():
+    assert p("Sunday roast saturday 6pm").start == datetime(2026, 9, 26, 18)
+    assert p("Friday prayers 5 january 1pm").start == datetime(2027, 1, 5, 13)
+    assert p("Read Fridays with Nan tomorrow").start == datetime(2026, 9, 25)
+    assert p("Dentist friday the 6th").wrong_weekday == (date(2026, 10, 6), 4)
+    assert p("Swim tuesdays from tomorrow").freq == "weekly"
 
 
 def test_what_was_understood_is_shown_where_it_was_typed():
@@ -360,7 +395,7 @@ const iso = d => `${day(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const answer = phrases => JSON.stringify(phrases.map(text => {
   const e = DinQuickAdd.parse(text, now);
   return [e.title, iso(e.start), iso(e.end), e.allDay, e.location, e.freq, e.interval, e.byday,
-    e.until && day(e.until), e.count];
+    e.until && day(e.until), e.count, e.reminder];
 }));
 """
 ROOT = Path(__file__).parent.parent
@@ -393,12 +428,14 @@ def answer(text: str) -> list:
         [d for d, _n in ev.byday],
         ev.until.isoformat() if ev.until else None,
         ev.count,
+        ev.reminder,
     ]
 
 
 def test_website_demo_agrees(tmp_path):
     phrases = (
         WEBSITE_PHRASES
+        + ["Call remind me the day before friday", "Café £5 jan5", "½for"]
         + [text for text, _ in HURRIED + NOT_MISTAKES]
         + [case[0] for case in PHRASES["tuning"] + PHRASES["heldout"]]
     )
@@ -415,6 +452,13 @@ def test_website_demo_agrees_on_scrambled_phrases(tmp_path):
         "fri",
         "sat,",
         "wendsday",
+        "fridays",
+        "remind",
+        "before",
+        "10 min",
+        "reminder",
+        "starting",
+        "é",
         "330pm",
         "15h30",
         "1.5h",
@@ -447,7 +491,7 @@ def test_website_demo_agrees_on_scrambled_phrases(tmp_path):
 def test_phrases(case):
     text, title, start, end, other = case
     want = {"all_day": False, "location": "", "freq": "none", "interval": 1, "byday": []}
-    want |= {"until": None, "count": None} | other
+    want |= {"until": None, "count": None, "reminder": None} | other
     assert answer(text) == [title, start, end, *want.values()]
 
 

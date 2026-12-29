@@ -121,6 +121,12 @@ def test_it_says_when_the_weekday_is_not_the_dates(host, quick):
         assert not quick.wrong_weekday.get_visible()
 
 
+def test_a_reminder_said_goes_before_the_usual_one(host, quick):
+    quick.entry.set_text("Dentist 1pm remind me 30 min before")
+    assert "30 minutes before" in quick.details.get_label()
+    assert quick._event().reminders == [30]
+
+
 def test_enter_adds_the_event_on_the_day_last_clicked(host, quick):
     quick.entry.set_text("Lunch with Sam 1pm")
     quick.entry.emit("activate")

@@ -91,6 +91,7 @@ NUMBERS = {
 }
 MAX_TEXT = 500  # characters read; an event's title is never this long
 MAX_LENGTH = timedelta(days=366)
+MAX_REMINDER = 4 * 7 * 1440  # as in the editor
 MAX_YEARS = 1000  # dates further away are typos
 
 SEPARATORS = " \t\r\n,.-–"
@@ -108,11 +109,24 @@ T = rf"(?:\d{{1,2}}(?:[:.]\d{{2}})?\s*{AM_PM}|\d{{1,2}}:\d{{2}}|noon|midnight)"
 T_LOOSE = rf"(?:\d{{1,2}}(?:[:.]\d{{2}})?\s*{AM_PM}?|noon|midnight)"
 TO = r"\s*(?:-|–|to\b|through\b|thru\b|until\b|till\b)\s*"
 NEXT_IN_LIST = r"(?:\s*[,&/]\s*(?:and\s+)?|\s+and\s+|\s+)"
+AND = r"(?:\s*[,&/]\s*(?:and\s+)?|\s+and\s+)"
 NOT_A_TIME = r"(?!\s*(?:am\b|pm\b|a\b|p\b|[:/]|\.\d))"
 # "sat" and "sun" are words too ("sun cream"): days only where a day would be.
 DAY_WORD = (
     rf"(?:(?!(?:sat|sun)\b)(?:{WD})\b|(?:sat|sun)\b(?=\s*(?:$|[,.\d@&/–-]|"
     r"(?:at|and|to|from|for|until|noon|morning|afternoon|evening|night|next)\b)))"
+)
+A_WEEKDAY = rf"({DAY_WORD})"
+# The day it's on, when "read fridays" is only a title. "swim tuesdays from tomorrow" says when it starts.
+ONE_DAY = (
+    r"(?<!from )(?<!starting )(?<!until )(?<!till )(?<!through )(?<!to )(?<!and )(?<!& )(?<!, )(?<!ing on )"
+    r"(?<!next )(?<!this )\b"
+    rf"(?:today\b|tomorrow\b|tmrw\b|tmr\b|tonight\b|(?:this|next)\s+(?:{WD})\b|{DAY_WORD})"
+)
+BEFORE = r"(?:before(?:hand)?|early|earlier|prior|ahead|in advance)"
+HOW_LONG = (
+    r"(\d{1,3}(?:\.\d+)?|half an|an?|one|two|three|four|five|ten|the)"
+    r"[\s-]*(m|mins?|minutes?|h|hrs?|hours?|days?|weeks?)"
 )
 # A date after a weekday: "friday 6 october".
 DATED = (
@@ -138,6 +152,7 @@ class QuickEvent:
     # A date in the text, and the weekday written with it that it doesn't fall on
     # ("friday 5 january" when that's a tuesday). The date is the one used.
     wrong_weekday: tuple[date, int] | None = None
+    reminder: int | None = None  # minutes before it starts, if the text says ("remind 10 min before")
     # What each phrase of the text was understood as: (start, end, kind), in order, for
     # showing it while typing. Kinds: title, date, time, repeat, place.
     parts: list[tuple[int, int, str]] = field(default_factory=list)
@@ -324,6 +339,7 @@ DATES_BY_A_WEEKDAY = [
     *WRITTEN_DATES,
     (r"(\d{1,2})[/.](\d{1,2})[/.](\d{4}|\d{2})\b", _numeric),
     (rf"(\d{{1,2}})/(\d{{1,2}})()\b{AFTER_DAY}", _numeric),
+    (rf"(?:the\s+)?(\d{{1,2}})(?:st|nd|rd|th)\b{AFTER_DAY}", lambda m, d, _f: _next_dom(int(m.group(1)), d)),
 ]
 # Every date, in the same form.
 DATES = [
@@ -342,8 +358,8 @@ DATES = [
     (rf"next week\s+(?:on\s+)?({WD})\b", lambda m, d, _f: _weekday_next_week(d, WEEKDAYS[m.group(1)])),
     (rf"next\s+({WD})\b", lambda m, d, _f: _weekday_next_week(d, WEEKDAYS[m.group(1)])),
     (rf"this\s+({WD})\b", lambda m, d, _f: _next_weekday(d, WEEKDAYS[m.group(1)])),
-    (rf"({DAY_WORD})", lambda m, d, _f: _next_weekday(d, WEEKDAYS[m.group(1)])),
-    *WRITTEN_DATES,
+    *WRITTEN_DATES,  # before a weekday alone: "friday prayers 5 january"
+    (A_WEEKDAY, lambda m, d, _f: _next_weekday(d, WEEKDAYS[m.group(1)])),
     (r"(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}|\d{2}))?\b", _numeric),
     (
         rf"in\s+({NUM})\s+((?:day|week|month|year)s?)\b",
@@ -386,11 +402,29 @@ def _take_weekday_and_date(t: _Text, prefix: str, today: date, month_first: bool
     return None
 
 
+def _take_a_weekday(t: _Text, prefix: str, today: date) -> date | None:
+    """Of several, the one where a day would be said: "sunday roast saturday 6pm" is on saturday."""
+    found = [m for m in re.finditer(prefix + A_WEEKDAY, t.lower) if all(t.free[m.start() : m.end()])]
+    if not found:
+        return None
+
+    def at_the_end(m: re.Match[str]) -> bool:
+        after = t.rest()[m.end() :]
+        return not after.strip(SEPARATORS) or not t.free[m.end() : m.end() + 2][-1] or after[0] in ",.@"
+
+    m = next((m for m in found if re.match(r"(?:starting |on |by )", m.group()) or at_the_end(m)), found[0])
+    t.take(m)
+    return _next_weekday(today, WEEKDAYS[m.group(1)])
+
+
 def _take_date(t: _Text, prefix: str, today: date, month_first: bool) -> date | None:
     if day := _take_weekday_and_date(t, prefix, today, month_first):
         return day
     for pattern, day_of in DATES:
-        if m := t.find(prefix + pattern):
+        if pattern is A_WEEKDAY:
+            if day := _take_a_weekday(t, prefix, today):
+                return day
+        elif m := t.find(prefix + pattern):
             try:
                 day = day_of(m, today, month_first)
             except (OverflowError, ValueError):  # past the last year there is
@@ -399,6 +433,28 @@ def _take_date(t: _Text, prefix: str, today: date, month_first: bool) -> date | 
                 t.take(m)
                 return day
     return None
+
+
+def _take_reminder(t: _Text) -> tuple[int, bool] | None:
+    """ "remind me 10 min before", "with a 1 hour reminder": minutes, and if it's said in days."""
+    m = (
+        t.find(
+            r"\b(?:and\s+|with\s+an?\s+)?(?:remind(?:\s+me)?|reminder|alert|alarm|notify\s+me)\s+(?:at\s+|for\s+)?"
+            rf"{HOW_LONG}\s+{BEFORE}\b"
+        )
+        or t.find(rf"\b(?:with\s+an?\s+)?reminder\s+{HOW_LONG}(?=\s*(?:$|,))")
+        or t.find(rf"\b(?:with\s+)?(?:an?\s+)?{HOW_LONG}\s+reminder\b")
+    )
+    if not m:
+        return None
+    n = m.group(1)
+    n = 0.5 if n == "half an" else 1 if n == "the" else NUMBERS.get(n) or float(n)
+    unit = {"m": 1, "h": 60, "d": 1440, "w": 10080}[m.group(2)[0]]
+    minutes = int(n * unit + 0.5)
+    if minutes > MAX_REMINDER:
+        return None
+    t.take(m)
+    return minutes, unit >= 1440
 
 
 def _take_repeat(t: _Text, ev: QuickEvent) -> None:
@@ -413,8 +469,10 @@ def _take_repeat(t: _Text, ev: QuickEvent) -> None:
         ev.byday = sorted({(WEEKDAYS[d], 0) for d in re.findall(WD, m.group(2))})
         ev.interval = max(1, _number(m.group(1)))
     elif (m := t.find(rf"\bevery\s+(other\s+|second\s+)?((?:{WD})s?\b(?:{NEXT_IN_LIST}(?:{WD})s?\b)*)")) or (
-        m := t.find(rf"\b(?:on\s+)?()({WD_PLURAL}\b(?:{NEXT_IN_LIST}{WD_PLURAL}\b)*)")
+        m := t.find(rf"\b(?:on\s+)?()({WD_PLURAL}\b(?:{NEXT_IN_LIST}{WD_PLURAL}\b|{AND}(?:{WD})\b)*)")
     ):
+        if not m.group().startswith(("every", "on ")) and t.find(ONE_DAY):
+            return
         ev.freq = Freq.WEEKLY
         ev.byday = sorted({(WEEKDAYS[d], 0) for d in re.findall(WD, m.group(2))})
         ev.interval = 2 if m.group(1) else 1
@@ -633,6 +691,8 @@ def parse(
         r"(?:add|create)\s+an?\s+(?:event|reminder)(?:\s+(?:for|to))?)\s+(?=\S)"
     ):
         t.take(m)
+    t.kind = "time"
+    reminder = _take_reminder(t)
     # What could be read two ways is looked for first in its longer form: "until june"
     # before times, days ("oct 3-7") before hours ("3-7pm").
     t.kind = "repeat"
@@ -660,7 +720,7 @@ def parse(
         day = day or said
     t.kind = "date"
     if day is None or (start_time and last_day is None):
-        day = _take_date(t, r"\b(?:on\s+|by\s+)?", today, month_first) or day
+        day = _take_date(t, r"\b(?:starting\s+)?(?:on\s+|by\s+)?", today, month_first) or day
     t.kind = ""
     if m := t.find(r"\bsometime\b"):
         t.take(m)
@@ -699,6 +759,10 @@ def parse(
             ev.end = ev.start + (duration or default_duration)
         if last_day:
             ev.end += last_day - day
+    if reminder:
+        ev.reminder, in_days = reminder
+        if ev.all_day and in_days:
+            ev.reminder -= 9 * 60  # that day at 9:00, not at midnight
     if ev.freq == Freq.WEEKLY and not ev.byday:
         ev.byday = [(ev.start.weekday(), 0)]
     if ev.byday and ev.freq == Freq.WEEKLY:

@@ -19,11 +19,11 @@ from ..model.quickadd import QuickEvent, parse
 from ..model.templates import Template, starts_like, understand, with_name
 from ..resources import RESOURCE_BASE
 from .draw import describe_when
-from .editor import overlap_text
+from .editor import overlap_text, reminder_label
 from .quickentry import QuickEntry
 from .quickwindow import QuickAddWindow
 from .style import set_color_class
-from .tasks import due_label
+from .tasks import due_label, due_reminder_text
 from .templates import Suggestions
 
 if TYPE_CHECKING:
@@ -187,7 +187,11 @@ class QuickAdd(Gtk.Popover):
             calendar=calendar,
             reminders=self._host.default_reminders(q.all_day),
         )
-        return template.fill(ev) if template else ev
+        if template:
+            ev = template.fill(ev)
+        if q.reminder is not None:
+            ev.reminders = [q.reminder]
+        return ev
 
     def event_of(self, template: Template) -> Event | None:
         """A new event made from a template, on the day or time last clicked."""
@@ -240,6 +244,8 @@ class QuickAdd(Gtk.Popover):
                 count=q.count,
             )
             details.append(repeat.sentence(rule))
+        if q.reminder is not None:
+            details.append(reminder_label(q.reminder, q.start if q.all_day else None))
         if cal:
             details.append(cal.name)
             set_color_class(self.dot, (template and template.color) or cal.color)
@@ -266,7 +272,8 @@ class QuickAdd(Gtk.Popover):
         tasks = self._backend.calendar(task.list)
         self.title.set_label(task.title)
         self.when.set_label(due_label(task))
-        self.details.set_label(tasks.name if tasks else "")
+        details = [] if task.reminder is None else [due_reminder_text(task.reminder, q.time_given)]
+        self.details.set_label(" · ".join([*details, *([tasks.name] if tasks else [])]))
         if tasks:
             set_color_class(self.dot, tasks.color)
 

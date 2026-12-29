@@ -31,10 +31,20 @@ const T = R`(?:\d{1,2}(?:[:.]\d{2})?\s*${AM_PM}|\d{1,2}:\d{2}|noon|midnight)`;
 const T_LOOSE = R`(?:\d{1,2}(?:[:.]\d{2})?\s*${AM_PM}?|noon|midnight)`;
 const TO = R`\s*(?:-|–|to\b|through\b|thru\b|until\b|till\b)\s*`;
 const NEXT_IN_LIST = R`(?:\s*[,&/]\s*(?:and\s+)?|\s+and\s+|\s+)`;
+const AND = R`(?:\s*[,&/]\s*(?:and\s+)?|\s+and\s+)`;
 const NOT_A_TIME = R`(?!\s*(?:am\b|pm\b|a\b|p\b|[:/]|\.\d))`;
 // "sat" and "sun" are words too ("sun cream"): days only where a day would be.
 const DAY_WORD = R`(?:(?!(?:sat|sun)\b)(?:${WD})\b|(?:sat|sun)\b(?=\s*(?:$|[,.\d@&/–-]|`
   + R`(?:at|and|to|from|for|until|noon|morning|afternoon|evening|night|next)\b)))`;
+const A_WEEKDAY = `(${DAY_WORD})`;
+// The day it's on, when "read fridays" is only a title. "swim tuesdays from tomorrow" says when it starts.
+const ONE_DAY = R`(?<!from )(?<!starting )(?<!until )(?<!till )(?<!through )(?<!to )(?<!and )(?<!& )(?<!, )`
+  + R`(?<!ing on )(?<!next )(?<!this )\b(?:today\b|tomorrow\b|tmrw\b|tmr\b|tonight\b|`
+  + R`(?:this|next)\s+(?:${WD})\b|${DAY_WORD})`;
+const BEFORE = "(?:before(?:hand)?|early|earlier|prior|ahead|in advance)";
+const HOW_LONG = R`(\d{1,3}(?:\.\d+)?|half an|an?|one|two|three|four|five|ten|the)`
+  + R`[\s-]*(m|mins?|minutes?|h|hrs?|hours?|days?|weeks?)`;
+const MAX_REMINDER = 4 * 7 * DAY; // as in Din's event form
 // A date after a weekday: "friday 6 october".
 const DATED = R`[,.]?\s+(?:the\s+)?(?:\d{1,2}${ORD}\s+(?:of\s+)?(?:${MO})\b|(?:${MO})\.?\s+\d|`
   + R`\d{4}-\d|\d{1,2}/\d)`;
@@ -152,7 +162,7 @@ function bothHours(m, text) {
 // In order: a pattern, and what its group 2 becomes: a text, where {3} is group 3, or a function
 // (match, whole text) that may say null. Group 1 is only what has to stand before.
 const RULES = [
-  [R`(^|[^\w\u00c0-\u024f'’-])(\d?[a-z]+(?:-day)?)(?![\w\u00c0-\u024f'’])`, meantWord],
+  [R`(^|[^\w'’-])(\d?[a-z]+(?:-day)?)(?![\w'’])`, meantWord],
   [R`(\b\d{1,2}${SURE_ORD}?\s*(?:of\s+)?)([a-z]{4,})\b`, meantMonth],
   [R`(\b)([a-z]{4,})(?=\.?\s*\d{1,2}(?:st|nd|rd|th)?\b)`, meantMonth],
   // Dates.
@@ -244,7 +254,9 @@ function forgive(text, lower) {
 class Text {
   constructor(text) {
     this.typed = text;
-    const lower = text.split("").map(c => (c.toLowerCase().length === 1 ? c.toLowerCase() : c)).join("");
+    // Letters with accents are letters too, which \b and \w don't know here.
+    const lower = text.split("").map(c => (c.toLowerCase().length === 1 ? c.toLowerCase() : c)).join("")
+      .replace(/[^\x00-\x7f]/g, c => (/[\p{L}\p{N}]/u.test(c) ? "_" : c));
     // From here on it's the text as it was meant; spans say which typed characters each stands for.
     [this.original, this.lower, this.spans] = forgive(text, lower);
     this.free = Array(this.lower.length).fill(true);
@@ -356,6 +368,7 @@ const DATES_BY_A_WEEKDAY = [
   ...WRITTEN_DATES,
   [R`(\d{1,2})[/.](\d{1,2})[/.](\d{4}|\d{2})\b`, numeric],
   [R`(\d{1,2})/(\d{1,2})()\b${AFTER_DAY}`, numeric],
+  [R`(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b${AFTER_DAY}`, (m, d) => nextDom(+m[1], d)],
 ];
 // Every date, in the same form.
 const DATES = [
@@ -368,8 +381,8 @@ const DATES = [
   [R`next week\s+(?:on\s+)?(${WD})\b`, (m, d) => weekdayNextWeek(d, WEEKDAYS[m[1]])],
   [R`next\s+(${WD})\b`, (m, d) => weekdayNextWeek(d, WEEKDAYS[m[1]])],
   [R`this\s+(${WD})\b`, (m, d) => nextWeekday(d, WEEKDAYS[m[1]])],
-  [R`(${DAY_WORD})`, (m, d) => nextWeekday(d, WEEKDAYS[m[1]])],
-  ...WRITTEN_DATES,
+  ...WRITTEN_DATES, // before a weekday alone: "friday prayers 5 january"
+  [A_WEEKDAY, null], // see takeAWeekday
   [R`(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}|\d{2}))?\b`, numeric],
   [R`in\s+(${NUM})\s+((?:day|week|month|year)s?)\b`, (m, d) => later(d, number(m[1]), m[2])],
   [R`(${NUM})\s+((?:day|week|month|year)s?)\s+from\s+(?:now|today)\b`, (m, d) => later(d, number(m[1]), m[2])],
@@ -407,15 +420,50 @@ function takeWeekdayAndDate(t, prefix, today) {
   return null;
 }
 
+// Of several, the one where a day would be said: "sunday roast saturday 6pm" is on saturday.
+function takeAWeekday(t, prefix, today) {
+  const found = [...t.lower.matchAll(new RegExp(prefix + A_WEEKDAY, "g"))]
+    .filter(m => t.isFree(m.index, m.index + m[0].length));
+  if (!found.length) return null;
+  const atTheEnd = m => {
+    const end = m.index + m[0].length;
+    const after = t.lower.slice(end).split("").map((c, i) => (t.free[end + i] ? c : " ")).join("");
+    return !/[^ ,.\-–]/.test(after) || !t.free[Math.min(end + 1, t.free.length - 1)] || ",.@".includes(after[0]);
+  };
+  const m = found.find(one => /^(?:starting|on|by) /.test(one[0]) || atTheEnd(one)) || found[0];
+  t.take(m);
+  return nextWeekday(today, WEEKDAYS[m[1]]);
+}
+
 function takeDate(t, prefix, today) {
   const both = takeWeekdayAndDate(t, prefix, today);
   if (both) return both;
   for (const [pattern, dayOf] of DATES) {
+    if (pattern === A_WEEKDAY) {
+      const said = takeAWeekday(t, prefix, today);
+      if (said) return said;
+      continue;
+    }
     const m = t.find(prefix + pattern);
     const day = m && dayOf(m, today);
     if (day && Math.abs(day.getFullYear() - today.getFullYear()) <= MAX_YEARS) { t.take(m); return day; }
   }
   return null;
+}
+
+// "remind me 10 min before", "with a 1 hour reminder": minutes, and if it's said in days.
+function takeReminder(t) {
+  const m = t.find(R`\b(?:and\s+|with\s+an?\s+)?(?:remind(?:\s+me)?|reminder|alert|alarm|notify\s+me)\s+`
+      + R`(?:at\s+|for\s+)?${HOW_LONG}\s+${BEFORE}\b`)
+    || t.find(R`\b(?:with\s+an?\s+)?reminder\s+${HOW_LONG}(?=\s*(?:$|,))`)
+    || t.find(R`\b(?:with\s+)?(?:an?\s+)?${HOW_LONG}\s+reminder\b`);
+  if (!m) return null;
+  const n = m[1] === "half an" ? 0.5 : m[1] === "the" ? 1 : number(m[1]);
+  const unit = {m: 1, h: 60, d: DAY, w: 7 * DAY}[m[2][0]];
+  const before = Math.floor(n * unit + 0.5);
+  if (before > MAX_REMINDER) return null;
+  t.take(m);
+  return [before, unit >= DAY];
 }
 
 function takeRepeat(t, ev) {
@@ -430,7 +478,8 @@ function takeRepeat(t, ev) {
     ev.byday = [...new Set(m[2].match(new RegExp(WD, "g")).map(d => WEEKDAYS[d]))].sort();
     ev.interval = Math.max(1, number(m[1]));
   } else if ((m = t.find(R`\bevery\s+(other\s+|second\s+)?((?:${WD})s?\b(?:${NEXT_IN_LIST}(?:${WD})s?\b)*)`))
-      || (m = t.find(R`\b(?:on\s+)?()(${WD_PLURAL}\b(?:${NEXT_IN_LIST}${WD_PLURAL}\b)*)`))) {
+      || (m = t.find(R`\b(?:on\s+)?()(${WD_PLURAL}\b(?:${NEXT_IN_LIST}${WD_PLURAL}\b|${AND}(?:${WD})\b)*)`))) {
+    if (!/^(?:every|on )/.test(m[0]) && t.find(ONE_DAY)) return;
     ev.freq = "weekly";
     ev.byday = [...new Set(m[2].match(new RegExp(WD, "g")).map(d => WEEKDAYS[d]))].sort();
     ev.interval = m[1] ? 2 : 1;
@@ -600,11 +649,12 @@ function parse(text, now = new Date(), defaultMinutes = 60) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const t = new Text(text.slice(0, MAX_TEXT));
   const ev = {title: "", start: now, end: now, allDay: false, location: "", freq: "none", interval: 1,
-    byday: [], until: null, count: null};
+    byday: [], until: null, count: null, reminder: null};
   let m, day = null, lastDay = null, startTime = null, endTime = null, repeatFor = null, allDay = false;
 
   if ((m = t.find(R`^\s*(?:please\s+)?(?:remind me to|schedule an?|`
       + R`(?:add|create)\s+an?\s+(?:event|reminder)(?:\s+(?:for|to))?)\s+(?=\S)`))) t.take(m);
+  const reminder = takeReminder(t);
   // What could be read two ways is looked for first in its longer form: "until june"
   // before times, days ("oct 3-7") before hours ("3-7pm").
   takeRepeat(t, ev);
@@ -625,12 +675,12 @@ function parse(text, now = new Date(), defaultMinutes = 60) {
     [startTime, endTime, said] = takeTime(t, today);
     day = day || said;
   }
-  if (day === null || (startTime && lastDay === null)) day = takeDate(t, R`\b(?:on\s+|by\s+)?`, today) || day;
+  if (day === null || (startTime && lastDay === null)) day = takeDate(t, R`\b(?:starting\s+)?(?:on\s+|by\s+)?`, today) || day;
   if ((m = t.find(R`\bsometime\b`))) t.take(m);
   ev.location = takePlace(t);
 
   let title = t.said(0, t.lower.length).replace(/\s+/g, " ").replace(/^[ ,.\-–]+|[ ,.\-–]+$/g, "");
-  title = title.replace(/\b(on|at|from|for|the)$/i, "").replace(/^[ ,.\-–]+|[ ,.\-–]+$/g, "");
+  title = title.replace(/(?<![\p{L}\p{N}_])(on|at|from|for|the)$/iu, "").replace(/^[ ,.\-–]+|[ ,.\-–]+$/g, "");
   ev.title = title;
 
   // Put it together
@@ -653,6 +703,8 @@ function parse(text, now = new Date(), defaultMinutes = 60) {
     }
     if (lastDay) ev.end.setDate(ev.end.getDate() + daysBetween(day, lastDay));
   }
+  // Said in days for a whole day, it's that day at 9:00, not at midnight.
+  if (reminder) ev.reminder = reminder[0] - (ev.allDay && reminder[1] ? 9 * 60 : 0);
   if (ev.freq === "weekly" && !ev.byday.length) ev.byday = [weekday(ev.start)];
   if (ev.byday.length && ev.freq === "weekly") {
     // "every tuesday": start on the first matching day

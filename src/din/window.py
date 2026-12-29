@@ -87,7 +87,7 @@ from .widgets.search import SearchPage
 from .widgets.selectionbar import ALIGN, SelectionBar
 from .widgets.style import check_css_class, color_css_class, event_dot
 from .widgets.swipe import add_swipes
-from .widgets.tasks import TaskDialog, due_label, task_row
+from .widgets.tasks import TaskDialog, due_label, due_reminder_text, task_row
 from .widgets.templates import TemplateForm, TemplatesDialog
 from .widgets.timegrid import ZOOM_STEP, TimeGridView
 from .widgets.welcome import Welcome, bring_dialog
@@ -2172,7 +2172,12 @@ class Window(Adw.ApplicationWindow):
         """The task typed in the "New task" field: "Buy milk tomorrow", "Call Sam 5pm"."""
         q = quick_parse(text, datetime.now(), month_first=month_first())
         due = q.start if q.time_given else (q.start.date() if q.date_given else None)
-        return Task(title=q.title or text.strip(), due=due, list=self.default_task_list())
+        return Task(
+            title=q.title or text.strip(),
+            due=due,
+            list=self.default_task_list(),
+            reminder=q.reminder if due else None,
+        )
 
     def _update_task_preview(self) -> None:
         text = self._task_entry.get_text().strip()
@@ -2181,6 +2186,8 @@ class Window(Adw.ApplicationWindow):
             return
         task = self.parse_task(text)
         parts = [due_label(task)]
+        if task.reminder is not None:
+            parts.append(due_reminder_text(task.reminder, isinstance(task.due, datetime)))
         lists = self.backend.writable_task_lists()
         if len(lists) > 1:  # which list it goes in, when there's a choice
             parts += [t.name for t in lists if t.uid == task.list]

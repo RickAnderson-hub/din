@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 06:15+0000\n"
+"POT-Creation-Date: 2026-12-29 06:45+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1189,7 +1189,7 @@ msgstr ""
 
 #: src/din/widgets/accounts.py:280 src/din/widgets/accounts.py:337
 #: src/din/widgets/findtime.py:117 src/din/widgets/updates.py:231
-#: src/din/widgets/updates.py:398 src/din/window.py:2638
+#: src/din/widgets/updates.py:398 src/din/window.py:2645
 msgid "_Try Again"
 msgstr ""
 
@@ -1420,11 +1420,11 @@ msgid ""
 "here."
 msgstr ""
 
-#: src/din/widgets/accounts.py:723 src/din/window.py:2379
+#: src/din/widgets/accounts.py:723 src/din/window.py:2386
 msgid "You’re working offline"
 msgstr ""
 
-#: src/din/widgets/accounts.py:728 src/din/window.py:2401
+#: src/din/widgets/accounts.py:728 src/din/window.py:2408
 msgid "Signed in"
 msgstr ""
 
@@ -1861,7 +1861,7 @@ msgid "Stopped counting down to “{title}”"
 msgstr ""
 
 #: src/din/widgets/countdowns.py:184 src/din/widgets/templates.py:281
-#: src/din/window.py:2642
+#: src/din/window.py:2649
 msgid "_Undo"
 msgstr ""
 
@@ -3144,29 +3144,29 @@ msgid "{date} is a {weekday}, not a {typed}"
 msgstr ""
 
 #: src/din/widgets/quickadd.py:174 src/din/window.py:1664
-#: src/din/window.py:2327 src/din/window.py:2337
+#: src/din/window.py:2334 src/din/window.py:2344
 msgid "There’s no calendar you can add events to"
 msgstr ""
 
-#: src/din/widgets/quickadd.py:202 src/din/ui/quick-add.blp:44
+#: src/din/widgets/quickadd.py:206 src/din/ui/quick-add.blp:44
 msgid "Type what, when and where"
 msgstr ""
 
-#: src/din/widgets/quickadd.py:211
+#: src/din/widgets/quickadd.py:215
 msgid "Buy milk tomorrow"
 msgstr ""
 
-#: src/din/widgets/quickadd.py:211 src/din/ui/quick-add.blp:24
+#: src/din/widgets/quickadd.py:215 src/din/ui/quick-add.blp:24
 msgid "Lunch with Sam tomorrow 1pm"
 msgstr ""
 
-#: src/din/widgets/quickadd.py:304
+#: src/din/widgets/quickadd.py:311
 #, python-brace-format
 msgid "Added “{title}”"
 msgstr ""
 
-#: src/din/widgets/quickadd.py:318 src/din/window.py:1658
-#: src/din/window.py:2256
+#: src/din/widgets/quickadd.py:325 src/din/window.py:1658
+#: src/din/window.py:2263
 #, python-brace-format
 msgid "Add “{title}”"
 msgstr ""
@@ -4427,18 +4427,18 @@ msgstr[1] ""
 msgid "That calendar isn’t available right now"
 msgstr ""
 
-#: src/din/window.py:1965 src/din/window.py:1984 src/din/window.py:2277
-#: src/din/window.py:2295 src/din/window.py:2360
+#: src/din/window.py:1965 src/din/window.py:1984 src/din/window.py:2284
+#: src/din/window.py:2302 src/din/window.py:2367
 #, python-brace-format
 msgid "Couldn’t save “{title}”"
 msgstr ""
 
-#: src/din/window.py:1975 src/din/window.py:2357
+#: src/din/window.py:1975 src/din/window.py:2364
 #, python-brace-format
 msgid "Move “{title}”"
 msgstr ""
 
-#: src/din/window.py:1975 src/din/window.py:2293
+#: src/din/window.py:1975 src/din/window.py:2300
 #, python-brace-format
 msgid "Change “{title}”"
 msgstr ""
@@ -4452,7 +4452,7 @@ msgstr ""
 msgid "Cut “{title}”"
 msgstr ""
 
-#: src/din/window.py:2051 src/din/window.py:2367
+#: src/din/window.py:2051 src/din/window.py:2374
 #, python-brace-format
 msgid "Delete “{title}”"
 msgstr ""
@@ -4462,12 +4462,12 @@ msgstr ""
 msgid "“{title}” cut"
 msgstr ""
 
-#: src/din/window.py:2052 src/din/window.py:2369
+#: src/din/window.py:2052 src/din/window.py:2376
 #, python-brace-format
 msgid "“{title}” deleted"
 msgstr ""
 
-#: src/din/window.py:2053 src/din/window.py:2370
+#: src/din/window.py:2053 src/din/window.py:2377
 #, python-brace-format
 msgid "Couldn’t delete “{title}”"
 msgstr ""
@@ -4532,55 +4532,55 @@ msgstr[1] ""
 msgid "Duplicate Event"
 msgstr ""
 
-#: src/din/window.py:2223 src/din/window.py:2245
+#: src/din/window.py:2230 src/din/window.py:2252
 msgid "There’s no task list you can add tasks to"
 msgstr ""
 
-#: src/din/window.py:2258
+#: src/din/window.py:2265
 #, python-brace-format
 msgid "Couldn’t add “{title}”"
 msgstr ""
 
-#: src/din/window.py:2266
+#: src/din/window.py:2273
 #, python-brace-format
 msgid "Finish “{title}”"
 msgstr ""
 
-#: src/din/window.py:2266
+#: src/din/window.py:2273
 #, python-brace-format
 msgid "Reopen “{title}”"
 msgstr ""
 
-#: src/din/window.py:2267
+#: src/din/window.py:2274
 #, python-brace-format
 msgid "“{title}” done"
 msgstr ""
 
-#: src/din/window.py:2269
+#: src/din/window.py:2276
 #, python-brace-format
 msgid "“{title}” done. Due again: {day}"
 msgstr ""
 
-#: src/din/window.py:2329
+#: src/din/window.py:2336
 #, python-brace-format
 msgid "Time set aside for “{title}”"
 msgstr ""
 
-#: src/din/window.py:2331
+#: src/din/window.py:2338
 #, python-brace-format
 msgid "Set time aside for “{title}”"
 msgstr ""
 
-#: src/din/window.py:2354
+#: src/din/window.py:2361
 #, python-brace-format
 msgid "“{title}” is due {day}"
 msgstr ""
 
-#: src/din/window.py:2393
+#: src/din/window.py:2400
 msgid "There are no online calendars to refresh"
 msgstr ""
 
-#: src/din/window.py:2423
+#: src/din/window.py:2430
 #, python-brace-format
 msgid ""
 "{n} event was changed in two places. Your version is in Recently Deleted"
@@ -4589,46 +4589,46 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/din/window.py:2430
+#: src/din/window.py:2437
 #, python-brace-format
 msgid "The server didn’t accept “{title}”, so it’s only on this computer"
 msgstr ""
 
-#: src/din/window.py:2522
+#: src/din/window.py:2529
 msgid "Only calendar files (.ics) can be added"
 msgstr ""
 
-#: src/din/window.py:2560
+#: src/din/window.py:2567
 #, python-brace-format
 msgid "{n} event updated"
 msgid_plural "{n} events updated"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/din/window.py:2563
+#: src/din/window.py:2570
 #, python-brace-format
 msgid "{n} event imported, {m} updated"
 msgid_plural "{n} events imported, {m} updated"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/din/window.py:2566
+#: src/din/window.py:2573
 #, python-brace-format
 msgid "{n} event imported"
 msgid_plural "{n} events imported"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/din/window.py:2578
+#: src/din/window.py:2585
 #, python-brace-format
 msgid "Import “{file}”"
 msgstr ""
 
-#: src/din/window.py:2581
+#: src/din/window.py:2588
 msgid "Couldn’t import the events"
 msgstr ""
 
-#: src/din/window.py:2593
+#: src/din/window.py:2600
 #, python-brace-format
 msgid "Importing {n} event from “{file}”"
 msgid_plural "Importing {n} events from “{file}”"
