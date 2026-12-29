@@ -30,6 +30,7 @@ template $DinQuickAdd: Popover {
           hint,
           title,
           when,
+          weekday_text,
           details,
           overlap_text,
         ];
@@ -82,6 +83,29 @@ template $DinQuickAdd: Popover {
             xalign: 0;
             wrap: true;
             max-width-chars: 36;
+          }
+
+          // The weekday typed isn't the date's.
+          Box wrong_weekday {
+            spacing: 6;
+            visible: false;
+
+            styles [
+              "warning",
+              "caption",
+            ]
+
+            Image {
+              icon-name: "dialog-warning-symbolic";
+              valign: start;
+              accessible-role: presentation;
+            }
+
+            Label weekday_text {
+              xalign: 0;
+              wrap: true;
+              max-width-chars: 36;
+            }
           }
 
           Label details {

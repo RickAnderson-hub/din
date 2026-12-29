@@ -108,6 +108,19 @@ def test_it_shows_what_the_text_means(host, quick):
     assert not quick.overlap.get_visible()
 
 
+def test_it_says_when_the_weekday_is_not_the_dates(host, quick):
+    day = TOMORROW + timedelta(days=30)
+    typed = f"{day + timedelta(days=1):%A} {day:%Y-%m-%d}"
+    for host.config["quick-add-kind"] in ("event", "task"):
+        if host.config["quick-add-kind"] == "task":
+            quick.open_alone(lambda: None)
+        quick.entry.set_text(f"Dentist {typed}")
+        assert quick.wrong_weekday.get_visible()
+        assert f"{day:%A}, not a {day + timedelta(days=1):%A}" in quick.weekday_text.get_label()
+        quick.entry.set_text(f"Dentist {day:%A %Y-%m-%d}")
+        assert not quick.wrong_weekday.get_visible()
+
+
 def test_enter_adds_the_event_on_the_day_last_clicked(host, quick):
     quick.entry.set_text("Lunch with Sam 1pm")
     quick.entry.emit("activate")

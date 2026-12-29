@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING
 
 from gi.repository import GLib, Gtk
 
-from ..i18n import _
+from ..i18n import N_, _
 from ..model import repeat
-from ..model.dates import as_date, month_first
+from ..model.dates import as_date, date_format, month_first
 from ..model.models import Event, Freq
 from ..model.quickadd import QuickEvent, parse
 from ..model.templates import Template, starts_like, understand, with_name
@@ -30,6 +30,16 @@ if TYPE_CHECKING:
     from ..window import Window
 
 
+def weekday_text(day: date, written: int) -> str:
+    """ "January 5 is a Tuesday, not a Friday", for a date with another day's name. written:
+    the weekday typed (Mon=0)."""
+    return _("{date} is a {weekday}, not a {typed}").format(
+        date=day.strftime(date_format(N_("%B %-d"))),
+        weekday=day.strftime("%A"),
+        typed=(day + timedelta(days=written - day.weekday())).strftime("%A"),
+    )
+
+
 @Gtk.Template(resource_path=f"{RESOURCE_BASE}/ui/quick-add.ui")
 class QuickAdd(Gtk.Popover):
     """Opens under a New Event button. For a shortcut from any app, its form moves to a
@@ -44,6 +54,8 @@ class QuickAdd(Gtk.Popover):
     dot: Gtk.Box = Gtk.Template.Child()
     title: Gtk.Label = Gtk.Template.Child()
     when: Gtk.Label = Gtk.Template.Child()
+    wrong_weekday: Gtk.Box = Gtk.Template.Child()
+    weekday_text: Gtk.Label = Gtk.Template.Child()
     details: Gtk.Label = Gtk.Template.Child()
     overlap: Gtk.Box = Gtk.Template.Child()
     overlap_text: Gtk.Label = Gtk.Template.Child()
@@ -213,6 +225,7 @@ class QuickAdd(Gtk.Popover):
         cal = self._backend.calendar(self._calendar(template) or "")
         self.title.set_label(q.title)
         self.when.set_label(describe_when(q.start, q.end, q.all_day) if q.title else "")
+        self._show_weekday(q)
         where = q.location or (template.location if template else "")
         details = [where] if where else []
         if q.freq != Freq.NONE:
@@ -235,9 +248,15 @@ class QuickAdd(Gtk.Popover):
         self.overlap.set_visible(bool(busy))
         self.overlap_text.set_label(overlap_text(busy) if busy else "")
 
+    def _show_weekday(self, q: QuickEvent) -> None:
+        self.wrong_weekday.set_visible(q.wrong_weekday is not None)
+        self.weekday_text.set_label(weekday_text(*q.wrong_weekday) if q.wrong_weekday else "")
+
     def _show_task(self) -> None:
         text = self.entry.get_text().strip()
-        self.entry.set_parts(parse(self.entry.get_text(), datetime.now(), month_first=month_first()).parts)
+        q = parse(self.entry.get_text(), datetime.now(), month_first=month_first())
+        self.entry.set_parts(q.parts)
+        self._show_weekday(q)
         self.add_button.set_sensitive(bool(text))
         self.stack.set_visible_child(self.result if text else self.hint)
         self.overlap.set_visible(False)

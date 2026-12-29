@@ -21,6 +21,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
+from .forgiving import forgive
 from .models import Freq
 
 WEEKDAYS = {
@@ -101,6 +102,7 @@ MO = "|".join(sorted(MONTHS, key=len, reverse=True))
 NUM = r"\d{1,3}|" + "|".join(sorted(NUMBERS, key=len, reverse=True))
 HOUR = r"\d{1,2}|" + "|".join(sorted((n for n in NUMBERS if len(n) > 2), key=len, reverse=True))
 ORD = "(?:st|nd|rd|th)?"
+DAY = rf"(?:({WD})\b[,.]?\s+)?"  # the weekday of a date, maybe
 AM_PM = r"(?:[ap]\.\s?m\b\.?|(?:am|pm|a|p)\b)"  # also "p.m."
 T = rf"(?:\d{{1,2}}(?:[:.]\d{{2}})?\s*{AM_PM}|\d{{1,2}}:\d{{2}}|noon|midnight)"
 T_LOOSE = rf"(?:\d{{1,2}}(?:[:.]\d{{2}})?\s*{AM_PM}?|noon|midnight)"
@@ -111,6 +113,10 @@ NOT_A_TIME = r"(?!\s*(?:am\b|pm\b|a\b|p\b|[:/]|\.\d))"
 DAY_WORD = (
     rf"(?:(?!(?:sat|sun)\b)(?:{WD})\b|(?:sat|sun)\b(?=\s*(?:$|[,.\d@&/–-]|"
     r"(?:at|and|to|from|for|until|noon|morning|afternoon|evening|night|next)\b)))"
+)
+# A date after a weekday: "friday 6 october".
+DATED = (
+    rf"[,.]?\s+(?:the\s+)?(?:\d{{1,2}}{ORD}\s+(?:of\s+)?(?:{MO})\b|(?:{MO})\.?\s+\d|\d{{4}}-\d|\d{{1,2}}/\d)"
 )
 AFTER_DAY = r"(?=\s*(?:$|[,.@\d]|(?:at|from|for|until|noon|morning|afternoon|evening)\b))"
 
@@ -129,6 +135,9 @@ class QuickEvent:
     count: int | None = None
     date_given: bool = False
     time_given: bool = False
+    # A date in the text, and the weekday written with it that it doesn't fall on
+    # ("friday 5 january" when that's a tuesday). The date is the one used.
+    wrong_weekday: tuple[date, int] | None = None
     # What each phrase of the text was understood as: (start, end, kind), in order, for
     # showing it while typing. Kinds: title, date, time, repeat, place.
     parts: list[tuple[int, int, str]] = field(default_factory=list)
@@ -138,12 +147,15 @@ class _Text:
     """The input with recognized phrases blanked out as they're consumed."""
 
     def __init__(self, text: str):
-        self.original = text
+        self.typed = text
         # Lowercase char by char, keeping positions: "İ".lower() is two characters.
-        self.lower = "".join(c.lower() if len(c.lower()) == 1 else c for c in text)
-        self.free = [True] * len(text)
+        lower = "".join(c.lower() if len(c.lower()) == 1 else c for c in text)
+        # From here on it's the text as it was meant; spans say which typed characters each stands for.
+        self.original, self.lower, self.spans = forgive(text, lower)
+        self.free = [True] * len(self.lower)
         self.kind = ""  # what phrases are being looked for; "" for words that only introduce
         self.parts: list[tuple[int, int, str]] = []
+        self.wrong_weekday: tuple[date, int] | None = None
 
     def find(self, pattern: str):
         for m in re.finditer(pattern, self.lower):
@@ -181,8 +193,32 @@ class _Text:
             elif not free and start is not None:
                 self._add_part(start, i, "title")
                 start = None
-        self.parts.sort()
-        return re.sub(r"\s+", " ", rest).strip(SEPARATORS)
+        self.parts = self._as_typed(self.parts)
+        return re.sub(r"\s+", " ", self.said(0, len(rest))).strip(SEPARATORS)
+
+    def _as_typed(self, parts: list[tuple[int, int, str]]) -> list[tuple[int, int, str]]:
+        """Where they are in the typed text, none over another."""
+        out, last = [], 0
+        for start, end, kind in sorted(parts):
+            start, end = max(last, self.spans[start][0]), self.spans[end - 1][1]
+            if start < end:
+                out.append((start, end, kind))
+                last = end
+        return out
+
+    def said(self, start: int, end: int) -> str:
+        """What's free there, as it was typed."""
+        out, i = [], start
+        while i < end:
+            span, n = self.spans[i], i
+            while n < len(self.spans) and self.spans[n] == span:  # all of it, also past the end
+                n += 1
+            if all(self.free[i:n]):
+                out.append(self.typed[span[0] : span[1]])
+            else:  # part of it was understood
+                out.append("".join(self.original[k] if self.free[k] else " " for k in range(i, n)))
+            i = n
+        return "".join(out)
 
     def rest(self) -> str:
         return "".join(c if f else " " for c, f in zip(self.original, self.free, strict=False))
@@ -267,16 +303,8 @@ def _next_dom(day: int, today: date) -> date | None:
     return None
 
 
-# Dates: a pattern, and the day it means given (match, today, month_first).
-DATES = [
-    (r"(?:the\s+)?day after tomorrow\b", lambda m, d, _f: d + timedelta(days=2)),
-    (r"today\b", lambda m, d, _f: d),
-    (r"(?:tomorrow|tomorow|tommorow|tommorrow|tmrw|tmr)\b", lambda m, d, _f: d + timedelta(days=1)),
-    (rf"({WD})\s+(?:of\s+)?next week\b", lambda m, d, _f: _weekday_next_week(d, WEEKDAYS[m.group(1)])),
-    (rf"next week\s+(?:on\s+)?({WD})\b", lambda m, d, _f: _weekday_next_week(d, WEEKDAYS[m.group(1)])),
-    (rf"next\s+({WD})\b", lambda m, d, _f: _weekday_next_week(d, WEEKDAYS[m.group(1)])),
-    (rf"this\s+({WD})\b", lambda m, d, _f: _next_weekday(d, WEEKDAYS[m.group(1)])),
-    (rf"({DAY_WORD})", lambda m, d, _f: _next_weekday(d, WEEKDAYS[m.group(1)])),
+# Dates written with their number: a pattern, and the day it means given (match, today, month_first).
+WRITTEN_DATES = [
     (
         r"(\d{4})-(\d{1,2})-(\d{1,2})\b",
         lambda m, d, _f: _with_year(int(m.group(2)), int(m.group(3)), int(m.group(1)), d),
@@ -289,6 +317,33 @@ DATES = [
         rf"(?:the\s+)?(\d{{1,2}}){ORD}\s+(?:of\s+)?({MO})\b(?:,?\s+(\d{{4}})\b)?",
         lambda m, d, _f: _with_year(MONTHS[m.group(2)], int(m.group(1)), int(m.group(3) or 0) or None, d),
     ),
+]
+# The same next to a weekday. "friday 1/2 day off" and "friday 1.5 km" are no dates, so
+# numbers alone need a year, or an end where a date would end.
+DATES_BY_A_WEEKDAY = [
+    *WRITTEN_DATES,
+    (r"(\d{1,2})[/.](\d{1,2})[/.](\d{4}|\d{2})\b", _numeric),
+    (rf"(\d{{1,2}})/(\d{{1,2}})()\b{AFTER_DAY}", _numeric),
+]
+# Every date, in the same form.
+DATES = [
+    (
+        rf"({NUM})\s+(days?|weeks?)\s+(?:from|after)\s+({WD}|tomorrow)\b",
+        lambda m, d, _f: _later(
+            _next_weekday(d, WEEKDAYS[m.group(3)]) if m.group(3) in WEEKDAYS else d + timedelta(days=1),
+            _number(m.group(1)),
+            m.group(2),
+        ),
+    ),
+    (r"(?:the\s+)?day after tomorrow\b", lambda m, d, _f: d + timedelta(days=2)),
+    (r"today\b", lambda m, d, _f: d),
+    (r"(?:tomorrow|tomorow|tommorow|tommorrow|tmrw|tmr)\b", lambda m, d, _f: d + timedelta(days=1)),
+    (rf"({WD})\s+(?:of\s+)?next week\b", lambda m, d, _f: _weekday_next_week(d, WEEKDAYS[m.group(1)])),
+    (rf"next week\s+(?:on\s+)?({WD})\b", lambda m, d, _f: _weekday_next_week(d, WEEKDAYS[m.group(1)])),
+    (rf"next\s+({WD})\b", lambda m, d, _f: _weekday_next_week(d, WEEKDAYS[m.group(1)])),
+    (rf"this\s+({WD})\b", lambda m, d, _f: _next_weekday(d, WEEKDAYS[m.group(1)])),
+    (rf"({DAY_WORD})", lambda m, d, _f: _next_weekday(d, WEEKDAYS[m.group(1)])),
+    *WRITTEN_DATES,
     (r"(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}|\d{2}))?\b", _numeric),
     (
         rf"in\s+({NUM})\s+((?:day|week|month|year)s?)\b",
@@ -300,11 +355,40 @@ DATES = [
     ),
     (r"next week\b", lambda m, d, _f: _weekday_next_week(d, 0)),
     (r"next month\b", lambda m, d, _f: _add_months(d.replace(day=1), 1)),
+    (
+        r"(?:at\s+)?(?:the\s+)?end of (?:the\s+|this\s+)?month\b",
+        lambda m, d, _f: _add_months(d.replace(day=1), 1) - timedelta(days=1),
+    ),
     (rf"the\s+(\d{{1,2}})(?:st|nd|rd|th)\b{AFTER_DAY}", lambda m, d, _f: _next_dom(int(m.group(1)), d)),
 ]
 
 
+def _take_weekday_and_date(t: _Text, prefix: str, today: date, month_first: bool) -> date | None:
+    """ "friday 5 january" or "5 january, friday": one day, said twice. The date says more, so
+    it's the one that counts."""
+    for pattern, day_of in DATES_BY_A_WEEKDAY:
+        if w := t.find(rf"{prefix}(?:(?:this|next)\s+)?({WD})\b[,.]?\s+(?={pattern})"):
+            m = re.compile(pattern).match(t.lower, w.end())
+            start, end = w.start(), m.end()
+        elif m := t.find(prefix + pattern):
+            w = re.compile(rf",?\s+\(?({DAY_WORD})\)?").match(t.lower, m.end())
+            if not w:
+                continue
+            start, end = m.start(), w.end()
+        else:
+            continue
+        day = day_of(m, today, month_first) if all(t.free[start:end]) else None
+        if day and abs(day.year - today.year) <= MAX_YEARS:
+            t.take_range(start, end)
+            if day.weekday() != WEEKDAYS[w.group(1)]:
+                t.wrong_weekday = day, WEEKDAYS[w.group(1)]
+            return day
+    return None
+
+
 def _take_date(t: _Text, prefix: str, today: date, month_first: bool) -> date | None:
+    if day := _take_weekday_and_date(t, prefix, today, month_first):
+        return day
     for pattern, day_of in DATES:
         if m := t.find(prefix + pattern):
             try:
@@ -318,10 +402,16 @@ def _take_date(t: _Text, prefix: str, today: date, month_first: bool) -> date | 
 
 
 def _take_repeat(t: _Text, ev: QuickEvent) -> None:
-    if m := t.find(rf"\bevery\s+({WD}){TO}({WD})\b"):
+    if m := t.find(rf"\bevery\s+({WD}){TO}({WD})\b(?!{DATED})"):  # "until friday 6 october" is an end
         first, last = WEEKDAYS[m.group(1)], WEEKDAYS[m.group(2)]
         ev.freq = Freq.WEEKLY
         ev.byday = sorted(((first + i) % 7, 0) for i in range((last - first) % 7 + 1))
+    elif m := t.find(
+        rf"\bevery\s+({NUM})\s+weeks?\s+(?:on\s+)?((?:{WD})s?\b(?:{NEXT_IN_LIST}(?:{WD})s?\b)*)"
+    ):
+        ev.freq = Freq.WEEKLY
+        ev.byday = sorted({(WEEKDAYS[d], 0) for d in re.findall(WD, m.group(2))})
+        ev.interval = max(1, _number(m.group(1)))
     elif (m := t.find(rf"\bevery\s+(other\s+|second\s+)?((?:{WD})s?\b(?:{NEXT_IN_LIST}(?:{WD})s?\b)*)")) or (
         m := t.find(rf"\b(?:on\s+)?()({WD_PLURAL}\b(?:{NEXT_IN_LIST}{WD_PLURAL}\b)*)")
     ):
@@ -375,18 +465,22 @@ def _take_repeat_end(t: _Text, ev: QuickEvent, today: date, month_first: bool) -
 def _take_days(t: _Text, today: date) -> tuple[date, date] | None:
     """Several days: the first and the last."""
     first = last = None
+    said = None, None  # the weekdays written with them
     if m := t.find(
-        rf"\b(?:from\s+)?({MO})\.?\s+(\d{{1,2}}){ORD}{TO}(?:({MO})\.?\s+)?(\d{{1,2}}){ORD}\b{NOT_A_TIME}"
+        rf"\b(?:from\s+)?{DAY}({MO})\.?\s+(\d{{1,2}}){ORD}{TO}{DAY}(?:({MO})\.?\s+)?(\d{{1,2}}){ORD}\b{NOT_A_TIME}"
     ):
-        month = MONTHS[m.group(1)]
-        first = _with_year(month, int(m.group(2)), None, today)
-        last = first and _with_year(MONTHS.get(m.group(3), month), int(m.group(4)), None, first)
+        month = MONTHS[m.group(2)]
+        first = _with_year(month, int(m.group(3)), None, today)
+        last = first and _with_year(MONTHS.get(m.group(5), month), int(m.group(6)), None, first)
+        said = m.group(1), m.group(4)
     elif m := t.find(
-        rf"\b(?:from\s+)?(?:the\s+)?(\d{{1,2}}){ORD}(?:\s+({MO}))?{TO}(\d{{1,2}}){ORD}\s+(?:of\s+)?({MO})\b"
+        rf"\b(?:from\s+)?{DAY}(?:the\s+)?(\d{{1,2}}){ORD}(?:\s+({MO}))?{TO}{DAY}"
+        rf"(?:the\s+)?(\d{{1,2}}){ORD}\s+(?:of\s+)?({MO})\b"
     ):
-        month = MONTHS[m.group(4)]
-        first = _with_year(MONTHS.get(m.group(2), month), int(m.group(1)), None, today)
-        last = first and _with_year(month, int(m.group(3)), None, first)
+        month = MONTHS[m.group(6)]
+        first = _with_year(MONTHS.get(m.group(3), month), int(m.group(2)), None, today)
+        last = first and _with_year(month, int(m.group(5)), None, first)
+        said = m.group(1), m.group(4)
     elif m := t.find(rf"\b(?:from\s+)?({WD}){TO}({WD})\b"):
         first = _next_weekday(today, WEEKDAYS[m.group(1)])
         last = _next_weekday(first, WEEKDAYS[m.group(2)])
@@ -397,6 +491,9 @@ def _take_days(t: _Text, today: date) -> tuple[date, date] | None:
         first = max(today, last - timedelta(days=1))
     if first and last and last - first <= MAX_LENGTH:
         t.take(m)
+        for day, weekday in zip((last, first), reversed(said), strict=True):  # the first wrong one is told
+            if weekday and day.weekday() != WEEKDAYS[weekday]:
+                t.wrong_weekday = day, WEEKDAYS[weekday]
         return first, last
     return None
 
@@ -408,7 +505,9 @@ def _take_length(t: _Text) -> timedelta | None:
     elif m := t.find(r"\b(?:for\s+)?(\d{1,2})\s*h(?:ours?|rs?)?\s*(\d{1,2})\s*(?:m|mins?|minutes?)?\b"):
         minutes = int(m.group(1)) * 60 + int(m.group(2))
     elif (m := t.find(rf"\bfor\s+(\d{{1,4}}\.\d+|\d{{1,4}}|{NUM})\s*(h|hrs?|hours?|m|mins?|minutes?)\b")) or (
-        m := t.find(r"\b(\d{1,3})[\s-]*(hrs?|hours?|mins?|minutes?)\b")
+        m := t.find(
+            r"\b(\d{1,3})[\s-]*(hrs?|hours?|mins?|minutes?)\b(?!\s+(?:before|early|earlier|late|later|after)\b)"
+        )
     ):
         amount = NUMBERS.get(m.group(1)) or float(m.group(1))
         minutes = amount * (60 if m.group(2).startswith("h") else 1)
@@ -504,8 +603,9 @@ def _take_place(t: _Text) -> str:
         end = start
         while end < len(t.original) and t.free[end] and t.original[end] != ",":
             end += 1
+        place = t.said(start, end).strip()
         t.take_range(m.start(), end)
-        return t.original[start:end].strip()
+        return place
     return ""
 
 
@@ -567,7 +667,7 @@ def parse(
     t.kind = "place"
     ev.location = _take_place(t)
 
-    ev.title, ev.parts = t.take_title(), t.parts
+    ev.title, ev.parts, ev.wrong_weekday = t.take_title(), t.parts, t.wrong_weekday
 
     # Put it together
     ev.date_given, ev.time_given = day is not None, start_time is not None

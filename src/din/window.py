@@ -82,7 +82,7 @@ from .widgets.minicalendar import MiniCalendar
 from .widgets.month import MonthView
 from .widgets.motion import Turner, ease_by
 from .widgets.print_dialog import PrintDialog
-from .widgets.quickadd import QuickAdd
+from .widgets.quickadd import QuickAdd, weekday_text
 from .widgets.search import SearchPage
 from .widgets.selectionbar import ALIGN, SelectionBar
 from .widgets.style import check_css_class, color_css_class, event_dot
@@ -2184,6 +2184,8 @@ class Window(Adw.ApplicationWindow):
         lists = self.backend.writable_task_lists()
         if len(lists) > 1:  # which list it goes in, when there's a choice
             parts += [t.name for t in lists if t.uid == task.list]
+        if wrong := quick_parse(text, datetime.now(), month_first=month_first()).wrong_weekday:
+            parts.append(weekday_text(*wrong))
         self._task_preview_label.set_label(" · ".join(parts))
 
     def _on_task_entry_key(self, _controller, keyval, _keycode, _state) -> bool:

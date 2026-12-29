@@ -6,7 +6,7 @@ import os
 import random
 import shutil
 import subprocess
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 import pytest
@@ -163,6 +163,150 @@ def test_phrases_never_overlap():
             end = b
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Dentist friday 2 october 2026",
+        "Dentist on friday, the 2nd of october",
+        "Dentist Fri. Oct 2",
+        "Dentist next friday october 2nd, 2026",
+        "Dentist 2 october friday",
+        "Dentist 2026-10-02 (friday)",
+        "Dentist friday 10/2",
+        "Dentist friday 10.2.2026",
+        "friday 2 oct Dentist",
+    ],
+)
+def test_a_weekday_and_its_date_are_one_day(text):
+    ev = p(text)
+    assert (ev.title, ev.start, ev.all_day) == ("Dentist", datetime(2026, 10, 2), True)
+    assert ev.wrong_weekday is None
+
+
+@pytest.mark.parametrize("text", ["Dentist friday 6 october 3pm", "Dentist oct 6, friday 3pm"])
+def test_the_date_counts_when_the_weekday_is_another(text):
+    ev = p(text)
+    assert (ev.title, ev.start) == ("Dentist", datetime(2026, 10, 6, 15))
+    assert ev.wrong_weekday == (date(2026, 10, 6), 4)
+
+
+def test_a_repeat_ends_on_the_date_when_the_weekday_is_another():
+    ev = p("Yoga every monday until friday 6 october")
+    assert (ev.title, ev.until, ev.wrong_weekday) == ("Yoga", date(2026, 10, 6), (date(2026, 10, 6), 4))
+
+
+@pytest.mark.parametrize(
+    ("text", "title"),
+    [
+        ("Run friday 1.5 km", "Run 1.5 km"),
+        ("Friday 1/2 day off", "1/2 day off"),
+        ("Friday feb 30", "feb 30"),
+        ("Friday", ""),
+    ],
+)
+def test_a_weekday_alone_is_still_the_next_one(text, title):
+    ev = p(text)
+    assert (ev.title, ev.start, ev.wrong_weekday) == (title, datetime(2026, 9, 25), None)
+
+
+# Typed in a hurry: each means the same as the text after it.
+HURRIED = [
+    ("Dentist wendsday 3pm", "Dentist wednesday 3pm"),
+    ("Dentist thrusday 3pm", "Dentist thursday 3pm"),
+    ("Dentist firday 3pm", "Dentist friday 3pm"),
+    ("Dentist saterday noon", "Dentist saturday noon"),
+    ("Dentist 2moro 3pm", "Dentist tomorrow 3pm"),
+    ("Dentist tomoroww 3pm", "Dentist tomorrow 3pm"),
+    ("Dentist tonite at 8", "Dentist tonight at 8"),
+    ("Dentist nxt monday 3pm", "Dentist next monday 3pm"),
+    ("Dentist 5 janurary 3pm", "Dentist 5 january 3pm"),
+    ("Dentist febuary 5 3pm", "Dentist february 5 3pm"),
+    ("Dentist jan5 3pm", "Dentist jan 5 3pm"),
+    ("Dentist 5jan 3pm", "Dentist 5 jan 3pm"),
+    ("Dentist 1-5-2027 3pm", "Dentist 2027-01-05 3pm"),
+    ("Dentist 2027/1/5 3pm", "Dentist 2027-01-05 3pm"),
+    ("Dentist on 5th 3pm", "Dentist on the 5th 3pm"),
+    ("Dentist 5th 3pm", "Dentist the 5th 3pm"),
+    ("Dentist after 2 days", "Dentist in 2 days"),
+    ("Dentist in a couple of weeks", "Dentist in 2 weeks"),
+    ("Dentist a week from friday", "Dentist 2 october"),
+    ("Dentist end of the month", "Dentist 30 september"),
+    ("Dentist tomorrow 330pm", "Dentist tomorrow 3:30pm"),
+    ("Dentist tomorrow 3;30pm", "Dentist tomorrow 3:30pm"),
+    ("Dentist tomorrow 15h30", "Dentist tomorrow 15:30"),
+    ("Dentist tomorrow 1530", "Dentist tomorrow 15:30"),
+    ("Dentist 1530 tomorrow", "Dentist tomorrow 15:30"),
+    ("Dentist tomorrow midday", "Dentist tomorrow noon"),
+    ("Dentist tomorrow 3", "Dentist tomorrow at 3"),
+    ("Dentist tomorrow 3ish", "Dentist tomorrow at 3"),
+    ("Dentist tomorrow 3-4", "Dentist tomorrow 3pm-4pm"),
+    ("Dentist tomorrow from 11 to 1", "Dentist tomorrow 11am-1pm"),
+    ("Dentist tomorrow 9-5", "Dentist tomorrow 9am-5pm"),
+    ("Dentist tomorrow 3pm til 4", "Dentist tomorrow 3pm-4pm"),
+    ("Dentist tomorrow between 3 and 4pm", "Dentist tomorrow 3pm-4pm"),
+    ("Dentist tomorrow 3pm 1.5h", "Dentist tomorrow 3pm for 90 minutes"),
+    ("Dentist tomorrow 3pm hour and a half", "Dentist tomorrow 3pm for 90 minutes"),
+    ("Dentist tomorrow 3pm half hour", "Dentist tomorrow 3pm for 30 minutes"),
+    ("Dentist evry monday 7am", "Dentist every monday 7am"),
+    ("Dentist each monday 7am", "Dentist every monday 7am"),
+    ("Dentist everyday 7am", "Dentist every day 7am"),
+    ("Dentist mon/wed/fri 7am", "Dentist every monday, wednesday and friday 7am"),
+    ("Dentist mon wed fri 7am", "Dentist every monday, wednesday and friday 7am"),
+    ("Dentist every month on 1st", "Dentist monthly on the 1st"),
+    ("Dentist every 1st", "Dentist monthly on the 1st"),
+    ("Dentist every 2 weeks on monday 7am", "Dentist every other monday 7am"),
+    ("Dentist fri 2 oct to sun 4 oct", "Dentist oct 2-4"),
+]
+# Nearly a day or a time, but not one: the title stays as it was typed.
+NOT_MISTAKES = [
+    ("Lunch with Frida tomorrow 1pm", "Lunch with Frida"),
+    ("Call Sundar monday 3pm", "Call Sundar"),
+    ("Sturdy shoes friday", "Sturdy shoes"),
+    ("Buy 3 apples tomorrow", "Buy 3 apples"),
+    ("Tomorrow 3 apples", "3 apples"),
+    ("Pay 1500 friday", "Pay 1500"),
+    ("Pay £1200 friday", "Pay £1200"),
+    ("Room 1430 friday 3pm", "Room 1430"),
+    ("Review 2027 plan friday", "Review 2027 plan"),
+    ("Read pages 3 to 4 friday", "Read pages 3 to 4"),
+    ("Meet 2nd floor friday 3pm", "Meet 2nd floor"),
+    ("5th grade 3pm tomorrow", "5th grade"),
+    ("Everyday carry talk friday 2pm", "Everyday carry talk"),
+    ("Mocktober 5 friday", "Mocktober 5"),
+    ("Midday meal ideas friday 9am", "Midday meal ideas"),
+]
+
+
+@pytest.mark.parametrize(("text", "meant"), HURRIED, ids=[text for text, _meant in HURRIED])
+def test_small_mistakes_are_forgiven(text, meant):
+    assert answer(text) == answer(meant)
+    assert answer(text)[0] == "Dentist"
+
+
+@pytest.mark.parametrize(("text", "title"), NOT_MISTAKES, ids=[text for text, _title in NOT_MISTAKES])
+def test_what_is_no_mistake_stays(text, title):
+    ev = p(text)
+    assert (ev.title, ev.freq) == (title, "none")
+
+
+def test_what_was_understood_is_shown_where_it_was_typed():
+    text = "Dentist wendsday 330pm hour and a half"
+    shown = [(text[start:end], kind) for start, end, kind in p(text).parts]
+    assert shown == [
+        ("Dentist", "title"),
+        ("wendsday", "date"),
+        ("330pm", "time"),
+        ("hour and a half", "time"),
+    ]
+
+
+def test_a_range_says_which_weekday_is_wrong():
+    ev = p("Trip fri 2 oct to mon 4 oct")
+    assert (ev.start, ev.end) == (datetime(2026, 10, 2), datetime(2026, 10, 5))
+    assert ev.wrong_weekday == (date(2026, 10, 4), 0)
+    assert p("Lunch friday oct 5-7").wrong_weekday == (date(2026, 10, 5), 4)
+
+
 # The website's demo (docs/quickadd.js) has the same rules in JavaScript: both must agree.
 WEBSITE_PHRASES = [
     "Lunch with Sam tomorrow 1pm at Café Luna",
@@ -201,6 +345,12 @@ WEBSITE_PHRASES = [
     "Mia’s birthday dec 3 every year",
     "Sam's birthday dec 3 yearly",
     "Team retro every other week friday 3pm",
+    "Dentist friday 2 october 2026",
+    "Dentist fri, oct 6 at 3pm",
+    "Dentist 6 october, friday",
+    "Dentist next friday 10/2",
+    "Friday 1/2 day off",
+    "Yoga every monday until friday 6 october",
 ]
 SCRIPT = """
 const now = new Date(2026, 8, 24, 10, 17);
@@ -247,7 +397,11 @@ def answer(text: str) -> list:
 
 
 def test_website_demo_agrees(tmp_path):
-    phrases = WEBSITE_PHRASES + [case[0] for case in PHRASES["tuning"] + PHRASES["heldout"]]
+    phrases = (
+        WEBSITE_PHRASES
+        + [text for text, _ in HURRIED + NOT_MISTAKES]
+        + [case[0] for case in PHRASES["tuning"] + PHRASES["heldout"]]
+    )
     for text, got in zip(phrases, website_answers(phrases, tmp_path), strict=True):
         assert got == answer(text), text
 
@@ -258,6 +412,19 @@ def test_website_demo_agrees_on_scrambled_phrases(tmp_path):
     words += [
         "feb 29",
         "31/2",
+        "fri",
+        "sat,",
+        "wendsday",
+        "330pm",
+        "15h30",
+        "1.5h",
+        "3-4",
+        "5th",
+        "each",
+        "mon/wed/fri",
+        "jan5",
+        "2 oct",
+        "10/2/2026",
         "until",
         "every",
         "99",
