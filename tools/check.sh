@@ -9,6 +9,10 @@ export PYTHONPATH=$PWD/src PYTHONDONTWRITEBYTECODE=1
 LOGS=$(mktemp -d)
 trap 'rm -rf "$LOGS"' EXIT
 pytest="-m pytest -q -p no:cacheprovider"
+# On a small computer (GitHub's for private projects) as many at once as it has processors:
+# tests with a time limit would fail for having to wait for the others.
+most=$(nproc); [ "$most" -lt 4 ] || most=99
+turn() { while [ "$(jobs -rp | wc -l)" -ge "$most" ]; do wait -n; done; }
 run() { # NAME CMD…
   local name=$1; shift
   if timeout 600 "$@" >"$LOGS/$name" 2>&1; then
@@ -33,9 +37,9 @@ for n in 0 1 2; do
   for ((i = n; i < ${#files[@]}; i += 3)); do unit+=("${files[i]}"); done
   for ((i = n; i < ${#service[@]}; i += 3)); do some+=("${service[i]}"); done
   for ((i = n; i < ${#window[@]}; i += 3)); do real+=("${window[i]}"); done
-  run "unit tests $((n + 1))" tests/hidden-desktop.sh .venv/bin/python $pytest "${unit[@]}" &
-  run "calendar service $((n + 1))" tests/run-eds-tests.sh "${some[@]}" &
-  run "real window $((n + 1))" tests/run-window-tests.sh "${real[@]}" &
+  turn; run "unit tests $((n + 1))" tests/hidden-desktop.sh .venv/bin/python $pytest "${unit[@]}" &
+  turn; run "calendar service $((n + 1))" tests/run-eds-tests.sh "${some[@]}" &
+  turn; run "real window $((n + 1))" tests/run-window-tests.sh "${real[@]}" &
 done
 wait
 # Only the logs of what failed are left.
