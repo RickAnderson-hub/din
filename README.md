@@ -381,6 +381,7 @@ src/din/
   waiting.py      the small helper that reminds while Din is closed (no GTK)
   handover.py     `din --quick-add` while Din is open: asks the open one (no GTK)
   frozen.py       the question when the open one doesn't answer
+  stuck.py        a Din that hangs while it starts ends itself
   notify.py       the notifications, and the list of the coming ones
   desktop.py      .desktop entry, icon, start at login
   memory.py       hands freed memory back to the system once Din is left alone

@@ -17,7 +17,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
-from . import DONATE_URL, HELP_URL, VERSION, desktop, places, updating, waiting
+from . import DONATE_URL, HELP_URL, VERSION, desktop, places, stuck, updating, waiting
 from .config import Config
 from .i18n import _, ngettext
 from .model import ical, otherdates
@@ -154,6 +154,7 @@ class Application(Adw.Application):
     def do_startup(self):
         load_font()  # before anything draws text
         Adw.Application.do_startup(self)
+        stuck.alive()
         GLib.set_application_name("Din")
         style.install()
         self.config = Config()
@@ -164,7 +165,9 @@ class Application(Adw.Application):
         ical.set_display_zone(self.config["time-zone"] or None)  # before anything reads a time
         set_time_format(self.config["time-format"])
         style.set_style(self.config["style"])
+        stuck.alive()
         self.backend = Backend(share=self.config["share-with-gnome"], ask=True)
+        stuck.alive()
         self.reminders = ReminderService(self, self.backend, self.config)
         self.backend.connect("notify::busy", self._ensure_calendar)
         self._install_actions()
@@ -188,7 +191,9 @@ class Application(Adw.Application):
     def _make_window(self) -> None:
         if self.window is not None:
             return
+        stuck.alive()
         self.window = Window(self, self.backend, self.config)
+        stuck.alive()
         self.window.connect("close-request", self._on_close_request)
         self.reminders.when_ready(self._ask_background)
         self._daily_check = DailyCheck(self)
@@ -238,6 +243,7 @@ class Application(Adw.Application):
             self.backend.disconnect_by_func(self._ensure_calendar)
 
     def do_shutdown(self):
+        stuck.stop()  # writing everything down may take as long as it needs
         updating.quitting()
         if self.window:
             self.window.save_state()
@@ -687,10 +693,23 @@ class Application(Adw.Application):
         ShortcutsDialog().present(self.window)
 
 
+def _started(shown: list) -> bool:
+    """Each second while Din starts. A window that was there the last time has been drawn."""
+    if shown:
+        stuck.stop()
+        return GLib.SOURCE_REMOVE
+    stuck.alive()
+    shown += [w for w in Gtk.Window.list_toplevels() if w.get_mapped()]
+    return GLib.SOURCE_CONTINUE
+
+
 def main() -> int:
     app = Application()
     Gio.Application.set_default(app)  # frozen.py's question may have been it before
+    stuck.watch()
+    GLib.timeout_add_seconds(1, _started, [])
     status = app.run(sys.argv)
+    stuck.stop()
     if app.restart_after:
         waiting.restart()
     if app.wait_after:
