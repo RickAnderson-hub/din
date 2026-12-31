@@ -7,9 +7,9 @@ template $DinPrintDialog: Adw.Dialog {
   content-width: 920;
   content-height: 580;
 
-  // Side by side; on a narrow window the preview is above.
+  // Side by side, which takes 824px; on a narrower window the preview is above.
   Adw.Breakpoint {
-    condition ("max-width: 700sp")
+    condition ("max-width: 840sp")
 
     setters {
       columns.orientation: vertical;

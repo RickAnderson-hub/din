@@ -109,6 +109,18 @@ def test_only_one_calendar_shown_and_all_again(din, other):
     assert all(cal.visible for cal in din.backend.calendars.values())
 
 
+@pytest.mark.parametrize("width", [1200, 950, 900, 820, 700, 360])
+def test_the_print_window_fits(din, dialog, width, request):
+    before = din.window.get_default_size()
+    request.addfinalizer(lambda: din.window.set_default_size(*before))
+    din.window.set_default_size(width, 640)
+    din.pause(0.4)
+    content = dialog("print").get_child()
+    din.pause(0.4)
+    room = width if width == 360 else width - 110  # beside it, the window shows
+    assert content.measure(Gtk.Orientation.HORIZONTAL, -1).minimum <= room
+
+
 def test_a_days_events_from_the_month(din):
     din.add("Lunch", TEN)
     din.window.stack.set_visible_child_name("month")
