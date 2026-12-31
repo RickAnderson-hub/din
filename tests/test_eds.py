@@ -49,7 +49,10 @@ def settle(backend, until, timeout=4.0):
 
 @pytest.fixture(scope="module")
 def backend():
-    return Backend()
+    backend = Backend()
+    # Or a calendar added now could be taken for one from before, and copied into Din's files.
+    pump(backend, lambda: not backend.starting)
+    return backend
 
 
 @pytest.fixture(params=["file", "eds"])
