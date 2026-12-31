@@ -151,6 +151,15 @@ def test_time_zones_are_written_by_their_plain_name(store):
     assert "TZID:America/Toronto" in text  # the VTIMEZONE, so other apps know the zone
 
 
+def test_an_event_with_newer_properties_is_added(store):
+    """Python on Debian 13 doesn't know their kinds."""
+    client = new_client(store)
+    newer = "CONFERENCE;VALUE=URI:https://meet.example.org/a\r\nIMAGE;VALUE=URI:https://example.org/a.png\r\n"
+    text = weekly().as_ical_string().replace("END:VEVENT", newer + "END:VEVENT")
+    client.create_object_sync(I.Component.new_from_string(text))
+    assert "https://meet.example.org/a" in client.file.path.read_text()
+
+
 def test_name_and_color_live_in_the_file(store):
     client = new_client(store, name="Family")
     assert (client.file.name, client.file.color) == ("Family", "#3584e4")

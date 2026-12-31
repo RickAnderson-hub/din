@@ -81,12 +81,16 @@ def plain_tzids(comp: I.Component) -> None:
     "/freeassociation.sourceforge.net/America/Toronto", which other apps don't know."""
     prop = comp.get_first_property(I.PropertyKind.ANY_PROPERTY)
     while prop:
-        if prop.isa() == I.PropertyKind.TZID_PROPERTY:
-            prop.set_tzid(ical.plain_tzid(prop.get_tzid()))
         param = prop.get_first_parameter(I.ParameterKind.TZID_PARAMETER)
         if param is not None and param.get_tzid() != ical.plain_tzid(param.get_tzid()):
             param.set_tzid(ical.plain_tzid(param.get_tzid()))
         prop = comp.get_next_property(I.PropertyKind.ANY_PROPERTY)
+    # Looked up by its kind: asking each property for its own fails on one newer than PyGObject
+    # knows (CONFERENCE, before 3.52: Debian 13).
+    prop = comp.get_first_property(I.PropertyKind.TZID_PROPERTY)
+    while prop:
+        prop.set_tzid(ical.plain_tzid(prop.get_tzid()))
+        prop = comp.get_next_property(I.PropertyKind.TZID_PROPERTY)
     for child in ical.children(comp):
         plain_tzids(child)
 
