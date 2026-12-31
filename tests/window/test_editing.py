@@ -195,6 +195,19 @@ def test_the_arrow_keys_move_and_resize(din):
     assert din.shown() == [("Lunch", TEN + 2 * snap)]
 
 
+def test_resizing_what_the_arrow_keys_moved_out_of_sight(din):
+    din.window.go_to(TEN.date())
+    din.window.stack.set_visible_child_name("day")
+    din.pause(0.4)
+    din.add("Lunch", TEN)
+    din.pick("Lunch")
+    grid = din.window.view().grid
+    assert grid._on_key(Gdk.KEY_Left, Gdk.ModifierType(0))
+    assert not grid._on_key(Gdk.KEY_Down, Gdk.ModifierType.CONTROL_MASK)  # it's on another day now
+    din.settle()
+    assert din.shown() == [("Lunch", TEN - DAY)]
+
+
 def test_restored_from_recently_deleted(din):
     din.add("Lunch", TEN)
     din.pick("Lunch")

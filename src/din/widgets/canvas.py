@@ -530,6 +530,8 @@ class Canvas(Gtk.Overlay):
             m = None
         if m is None:
             occ = self.host.selected
+            if occ is None:
+                return False  # just moved out of the days shown
             least = timedelta(minutes=self.host.config["snap-minutes"])
             m = DragState(occ, None, mode, list(self.host.selection), active=True, least=least)
             if not m.lifted:
