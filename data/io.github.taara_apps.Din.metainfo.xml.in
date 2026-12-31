@@ -126,6 +126,9 @@
           <li>The chosen view, week or switch flows to the next one.</li>
           <li>The AppImage opens on Arch Linux next to Evolution’s mail plugins, where it could hang.</li>
           <li>When a Din that’s open doesn’t answer, opening it again offers to close it and start afresh.</li>
+          <li>On Debian 13, events with a video meeting link can be imported and synced.</li>
+          <li>The print window isn’t cut off anymore in a window of the usual size, nor are the day and week in the smallest one.</li>
+          <li>Pressing Ctrl and an arrow key right after moving an event out of view no longer causes a hidden error.</li>
         </ul>
       </description>
     </release>

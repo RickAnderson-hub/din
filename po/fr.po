@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Din\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 20:59+0000\n"
+"POT-Creation-Date: 2026-12-31 06:47+0000\n"
 "PO-Revision-Date: 2026-09-26 12:00-0400\n"
 "Last-Translator: Din contributors\n"
 "Language-Team: French\n"
@@ -101,12 +101,12 @@ msgid "Last used view"
 msgstr "Dernière vue utilisée"
 
 #: src/din/application.py:522 src/din/widgets/print_dialog.py:27
-#: src/din/widgets/timegrid.py:102 src/din/widgets/timegrid.py:185
+#: src/din/widgets/timegrid.py:102 src/din/widgets/timegrid.py:187
 msgid "Day"
 msgstr "Jour"
 
 #: src/din/application.py:522 src/din/widgets/print_dialog.py:27
-#: src/din/widgets/timegrid.py:102 src/din/widgets/timegrid.py:186
+#: src/din/widgets/timegrid.py:102 src/din/widgets/timegrid.py:188
 msgid "Week"
 msgstr "Semaine"
 
@@ -803,7 +803,7 @@ msgstr "{first} – {last}"
 
 #: src/din/printing.py:79 src/din/widgets/agenda.py:398
 #: src/din/widgets/findtime.py:103 src/din/widgets/month.py:261
-#: src/din/widgets/timegrid.py:180
+#: src/din/widgets/timegrid.py:182
 msgid "%b %-d"
 msgstr "%-d %b"
 
@@ -1596,7 +1596,7 @@ msgstr[0] "{n} tâche"
 msgstr[1] "{n} tâches"
 
 #: src/din/widgets/calendars.py:228 src/din/widgets/draw.py:697
-#: src/din/widgets/timegrid.py:1054 src/din/window.py:154
+#: src/din/widgets/timegrid.py:1056 src/din/window.py:154
 #, python-brace-format
 msgid "{n} event"
 msgid_plural "{n} events"
@@ -1888,7 +1888,7 @@ msgstr[1] "{n} jours"
 #: src/din/widgets/countdowns.py:78 src/din/widgets/deleted.py:43
 #: src/din/widgets/deleted.py:46 src/din/widgets/draw.py:185
 #: src/din/widgets/findtime.py:196 src/din/widgets/freetimes.py:40
-#: src/din/widgets/pickers.py:24 src/din/widgets/timegrid.py:177
+#: src/din/widgets/pickers.py:24 src/din/widgets/timegrid.py:179
 msgid "%a, %b %-d"
 msgstr "%a %-d %b"
 
@@ -3103,7 +3103,7 @@ msgstr "Mois précédent"
 msgid "Next Month"
 msgstr "Mois suivant"
 
-#: src/din/widgets/minicalendar.py:140 src/din/widgets/timegrid.py:526
+#: src/din/widgets/minicalendar.py:140 src/din/widgets/timegrid.py:528
 #, python-brace-format
 msgid "Week {n}"
 msgstr "Semaine {n}"
@@ -3499,7 +3499,7 @@ msgstr "Fenêtre d’ajout rapide : en ajouter un autre"
 msgid "Shift"
 msgstr "Maj"
 
-#: src/din/widgets/shortcuts.py:50 src/din/widgets/timegrid.py:1047
+#: src/din/widgets/shortcuts.py:50 src/din/widgets/timegrid.py:1049
 msgid "Copy"
 msgstr "Copier"
 
@@ -3818,48 +3818,48 @@ msgstr "Déjà utilisés"
 msgid "{view}, all-day events"
 msgstr "{view}, évènements sur la journée"
 
-#: src/din/widgets/timegrid.py:179
+#: src/din/widgets/timegrid.py:181
 #, python-brace-format
 msgid "{month} {start} – {end}"
 msgstr "{start} – {end} {month}"
 
-#: src/din/widgets/timegrid.py:186
+#: src/din/widgets/timegrid.py:188
 #, python-brace-format
 msgid "{n} Day"
 msgid_plural "{n} Days"
 msgstr[0] "{n} jour"
 msgstr[1] "{n} jours"
 
-#: src/din/widgets/timegrid.py:458
+#: src/din/widgets/timegrid.py:460
 msgctxt "all-day row"
 msgid "All day"
 msgstr "Journée"
 
-#: src/din/widgets/timegrid.py:528
+#: src/din/widgets/timegrid.py:530
 #, python-brace-format
 msgid "Weeks {first}–{last}"
 msgstr "Semaines {first}–{last}"
 
-#: src/din/widgets/timegrid.py:659
+#: src/din/widgets/timegrid.py:661
 #, python-brace-format
 msgid "{n} all-day event"
 msgid_plural "{n} all-day events"
 msgstr[0] "{n} évènement sur la journée"
 msgstr[1] "{n} évènements sur la journée"
 
-#: src/din/widgets/timegrid.py:1087
+#: src/din/widgets/timegrid.py:1089
 #, python-brace-format
 msgid "Travel · {n} min"
 msgid_plural "Travel · {n} min"
 msgstr[0] "Trajet · {n} min"
 msgstr[1] "Trajet · {n} min"
 
-#: src/din/widgets/timegrid.py:1089
+#: src/din/widgets/timegrid.py:1091
 #, python-brace-format
 msgid "Travel · {n} h"
 msgstr "Trajet · {n} h"
 
-#: src/din/widgets/timegrid.py:1099
+#: src/din/widgets/timegrid.py:1101
 #, python-brace-format
 msgid "{title}, {time}"
 msgstr "{title}, {time}"
@@ -5571,7 +5571,9 @@ msgstr ""
 msgid ""
 "World clocks, a second time zone, and Hijri, Hebrew or Chinese dates beside "
 "the usual ones"
-msgstr "Horloges mondiales, second fuseau horaire et dates hégiriennes, hébraïques ou chinoises à côté des dates habituelles"
+msgstr ""
+"Horloges mondiales, second fuseau horaire et dates hégiriennes, hébraïques "
+"ou chinoises à côté des dates habituelles"
 
 #: data/io.github.taara_apps.Din.metainfo.xml.in:28
 msgid "Holidays of 250 countries and, if you turn it on, the forecast"
@@ -5584,7 +5586,9 @@ msgstr "Garder ce qui est à vous :"
 #: data/io.github.taara_apps.Din.metainfo.xml.in:32
 msgid ""
 "Plain .ics files that other calendar apps can open, with a backup every day"
-msgstr "De simples fichiers .ics que d’autres applications d’agenda peuvent ouvrir, sauvegardés chaque jour"
+msgstr ""
+"De simples fichiers .ics que d’autres applications d’agenda peuvent ouvrir, "
+"sauvegardés chaque jour"
 
 #: data/io.github.taara_apps.Din.metainfo.xml.in:33
 msgid ""
@@ -5675,25 +5679,33 @@ msgstr "À l’aise dans une fenêtre étroite"
 msgid ""
 "Din finds times that suit your guests, understands more of what you type, "
 "and is quicker and lighter."
-msgstr "Din trouve des moments qui conviennent à vos invités, comprend mieux ce que vous tapez, et se fait plus rapide et plus léger."
+msgstr ""
+"Din trouve des moments qui conviennent à vos invités, comprend mieux ce que "
+"vous tapez, et se fait plus rapide et plus léger."
 
 #: data/io.github.taara_apps.Din.metainfo.xml.in:123
 msgid ""
 "Find a Time, in an event with guests, shows when everyone is free, if your "
 "calendar’s account can tell."
-msgstr "« Trouver une heure », dans un évènement avec des invités, montre quand tout le monde est libre, si le compte de votre agenda peut le dire."
+msgstr ""
+"« Trouver une heure », dans un évènement avec des invités, montre quand tout "
+"le monde est libre, si le compte de votre agenda peut le dire."
 
 #: data/io.github.taara_apps.Din.metainfo.xml.in:124
 msgid ""
 "Quick add forgives small mistakes, as in “dentist wendsday 330pm”, and "
 "“remind me 10 min before” sets the reminder."
-msgstr "L’ajout rapide pardonne les petites fautes, comme « dentist wendsday 330pm », et « remind me 10 min before » règle le rappel."
+msgstr ""
+"L’ajout rapide pardonne les petites fautes, comme « dentist wendsday "
+"330pm », et « remind me 10 min before » règle le rappel."
 
 #: data/io.github.taara_apps.Din.metainfo.xml.in:125
 msgid ""
 "A long agenda opens faster, changing events is quicker, and Din takes less "
 "memory once you leave it alone."
-msgstr "Une longue liste d’évènements s’ouvre plus vite, modifier un évènement aussi, et Din prend moins de mémoire quand vous ne l’utilisez pas."
+msgstr ""
+"Une longue liste d’évènements s’ouvre plus vite, modifier un évènement "
+"aussi, et Din prend moins de mémoire quand vous ne l’utilisez pas."
 
 #: data/io.github.taara_apps.Din.metainfo.xml.in:126
 msgid "The chosen view, week or switch flows to the next one."
@@ -5703,20 +5715,41 @@ msgstr "La vue, la semaine ou l’option choisie glisse vers la suivante."
 msgid ""
 "The AppImage opens on Arch Linux next to Evolution’s mail plugins, where it "
 "could hang."
-msgstr "L’AppImage s’ouvre sur Arch Linux à côté des greffons de messagerie d’Evolution, où elle pouvait se bloquer."
+msgstr ""
+"L’AppImage s’ouvre sur Arch Linux à côté des greffons de messagerie "
+"d’Evolution, où elle pouvait se bloquer."
 
 #: data/io.github.taara_apps.Din.metainfo.xml.in:128
 msgid ""
 "When a Din that’s open doesn’t answer, opening it again offers to close it "
 "and start afresh."
-msgstr "Quand Din est ouvert mais ne répond plus, l’ouvrir à nouveau propose de le fermer et de repartir de zéro."
+msgstr ""
+"Quand Din est ouvert mais ne répond plus, l’ouvrir à nouveau propose de le "
+"fermer et de repartir de zéro."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:135
+#: data/io.github.taara_apps.Din.metainfo.xml.in:129
+msgid ""
+"On Debian 13, events with a video meeting link can be imported and synced."
+msgstr "Sur Debian 13, les évènements avec un lien de visioconférence peuvent être importés et synchronisés."
+
+#: data/io.github.taara_apps.Din.metainfo.xml.in:130
+msgid ""
+"The print window isn’t cut off anymore in a window of the usual size, nor "
+"are the day and week in the smallest one."
+msgstr "La fenêtre d’impression n’est plus coupée dans une fenêtre de taille habituelle, ni le jour et la semaine dans la plus petite."
+
+#: data/io.github.taara_apps.Din.metainfo.xml.in:131
+msgid ""
+"Pressing Ctrl and an arrow key right after moving an event out of view no "
+"longer causes a hidden error."
+msgstr "Appuyer sur Ctrl et une flèche juste après avoir déplacé un événement hors de la vue ne provoque plus d’erreur cachée."
+
+#: data/io.github.taara_apps.Din.metainfo.xml.in:138
 msgid "Din updates itself now, and narrow windows show everything."
 msgstr ""
 "Din se met désormais à jour lui-même, et les fenêtres étroites montrent tout."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:137
+#: data/io.github.taara_apps.Din.metainfo.xml.in:140
 msgid ""
 "Din updates itself: choose Check for Updates in the main menu, then Download "
 "and Install. The RPM and deb ask for your password, in your system’s own "
@@ -5729,7 +5762,7 @@ msgstr ""
 "d’abord pourquoi. L’AppImage n’en a pas besoin, et le Flatpak vous montre "
 "les étapes."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:138
+#: data/io.github.taara_apps.Din.metainfo.xml.in:141
 msgid ""
 "If Din is open while it’s being updated, it tells you, with a button to "
 "quit, so that the new version opens next. An AppImage of a newer Din takes "
@@ -5739,7 +5772,7 @@ msgstr ""
 "pour quitter, et la nouvelle version s’ouvre ensuite. L’AppImage d’un Din "
 "plus récent prend la place d’un Din plus ancien resté ouvert."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:139
+#: data/io.github.taara_apps.Din.metainfo.xml.in:142
 msgid ""
 "In a narrow window, no view runs past the edge anymore once the agenda has "
 "been open."
@@ -5747,7 +5780,7 @@ msgstr ""
 "Dans une fenêtre étroite, aucune vue ne dépasse plus du bord après "
 "l’ouverture de l’agenda."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:140
+#: data/io.github.taara_apps.Din.metainfo.xml.in:143
 msgid ""
 "Trying out app icons is easier on the desktop: it loads its icons again "
 "once, when you’ve chosen."
@@ -5755,11 +5788,11 @@ msgstr ""
 "Essayer les icônes de l’application ménage le bureau : il ne recharge ses "
 "icônes qu’une fois, quand vous avez choisi."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:141
+#: data/io.github.taara_apps.Din.metainfo.xml.in:144
 msgid "New pictures for software stores."
 msgstr "De nouvelles images pour les logithèques."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:148
+#: data/io.github.taara_apps.Din.metainfo.xml.in:151
 msgid ""
 "Din is quicker, harder to lose a change in, and comes as an AppImage too, "
 "for Linux systems the other files are too new for."
@@ -5768,7 +5801,7 @@ msgstr ""
 "existe aussi en AppImage, pour les systèmes Linux trop anciens pour les "
 "autres fichiers."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:150
+#: data/io.github.taara_apps.Din.metainfo.xml.in:153
 msgid ""
 "Add an event from any app: a small Quick Add window, opened with a keyboard "
 "shortcut of your own."
@@ -5776,7 +5809,7 @@ msgstr ""
 "Ajoutez un évènement depuis n’importe quelle application : une petite "
 "fenêtre d’ajout rapide, ouverte avec le raccourci clavier de votre choix."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:151
+#: data/io.github.taara_apps.Din.metainfo.xml.in:154
 msgid ""
 "Changes show as soon as you make them. Preferences open in under half the "
 "time, and search results come sooner."
@@ -5784,7 +5817,7 @@ msgstr ""
 "Les modifications s’affichent aussitôt. Les préférences s’ouvrent plus de "
 "deux fois plus vite, et les résultats de recherche arrivent plus tôt."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:152
+#: data/io.github.taara_apps.Din.metainfo.xml.in:155
 msgid ""
 "A change that couldn’t be saved can be tried again, and Undo leaves alone "
 "what was changed somewhere else since."
@@ -5792,7 +5825,7 @@ msgstr ""
 "Une modification qui n’a pas pu être enregistrée peut être réessayée, et "
 "Annuler ne touche pas à ce qui a été modifié ailleurs depuis."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:153
+#: data/io.github.taara_apps.Din.metainfo.xml.in:156
 msgid ""
 "Moving or dragging an event never loses it, also when the connection breaks "
 "off."
@@ -5800,7 +5833,7 @@ msgstr ""
 "Déplacer ou glisser un évènement ne le perd jamais, même si la connexion est "
 "coupée."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:154
+#: data/io.github.taara_apps.Din.metainfo.xml.in:157
 msgid ""
 "Swipe sideways on a touchpad or touchscreen to go to the next or previous "
 "days."
@@ -5808,26 +5841,26 @@ msgstr ""
 "Balayez sur le côté, sur un pavé ou un écran tactile, pour passer aux jours "
 "suivants ou précédents."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:155
+#: data/io.github.taara_apps.Din.metainfo.xml.in:158
 msgid "Tasks can show at the time they’re due, in the day and week views."
 msgstr ""
 "Les tâches peuvent s’afficher à l’heure de leur échéance, dans les vues jour "
 "et semaine."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:156
+#: data/io.github.taara_apps.Din.metainfo.xml.in:159
 msgid "Five looks for the app icon, and Din can call itself Calendar."
 msgstr ""
 "Cinq styles pour l’icône de l’application, et Din peut s’appeler Calendrier."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:157
+#: data/io.github.taara_apps.Din.metainfo.xml.in:160
 msgid "Preferences are sorted anew, with an Advanced page."
 msgstr "Les préférences sont mieux rangées, avec une page Avancé."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:158
+#: data/io.github.taara_apps.Din.metainfo.xml.in:161
 msgid "French is complete."
 msgstr "La traduction française est complète."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:159
+#: data/io.github.taara_apps.Din.metainfo.xml.in:162
 msgid ""
 "The RPM and the deb are now called taara-din, as Debian and Ubuntu have "
 "another program called din. The command is taara-din as well."
@@ -5835,7 +5868,7 @@ msgstr ""
 "Le RPM et le deb s’appellent désormais taara-din, car Debian et Ubuntu ont "
 "un autre programme nommé din. La commande est aussi taara-din."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:166
+#: data/io.github.taara_apps.Din.metainfo.xml.in:169
 msgid ""
 "Din 2.0 has a new look, its own online accounts, and much more to help you "
 "plan."
@@ -5843,13 +5876,13 @@ msgstr ""
 "Din 2.0 a une nouvelle apparence, ses propres comptes en ligne et bien plus "
 "pour vous aider à vous organiser."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:167
+#: data/io.github.taara_apps.Din.metainfo.xml.in:170
 msgid "This update adds pictures and a fuller description for software stores."
 msgstr ""
 "Cette mise à jour ajoute des images et une description plus complète pour "
 "les logithèques."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:169
+#: data/io.github.taara_apps.Din.metainfo.xml.in:172
 msgid ""
 "A new look, in light and dark, with its own icons, and movement that shows "
 "where things went."
@@ -5857,7 +5890,7 @@ msgstr ""
 "Une nouvelle apparence, claire et sombre, avec ses propres icônes et des "
 "animations qui montrent où vont les choses."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:170
+#: data/io.github.taara_apps.Din.metainfo.xml.in:173
 msgid ""
 "Online accounts in Din: iCloud, Nextcloud and other calendar servers. They "
 "sync by themselves, and your changes wait when you’re offline."
@@ -5866,7 +5899,7 @@ msgstr ""
 "d’agendas. Ils se synchronisent tout seuls, et vos modifications attendent "
 "quand vous êtes hors ligne."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:171
+#: data/io.github.taara_apps.Din.metainfo.xml.in:174
 msgid ""
 "Move many things at once: drag several events together, copy with Alt, line "
 "them up, and drag a task onto the hours to set time aside."
@@ -5875,13 +5908,13 @@ msgstr ""
 "ensemble, copiez avec Alt, alignez-les, et faites glisser une tâche sur les "
 "heures pour lui réserver du temps."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:172
+#: data/io.github.taara_apps.Din.metainfo.xml.in:175
 msgid "Repeating events can change from one day on, with This and Following."
 msgstr ""
 "Les évènements récurrents peuvent changer à partir d’un jour, avec Celui-ci "
 "et les suivants."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:173
+#: data/io.github.taara_apps.Din.metainfo.xml.in:176
 msgid ""
 "Templates and countdowns for events you add often, and for those you look "
 "forward to."
@@ -5889,7 +5922,7 @@ msgstr ""
 "Des modèles et des comptes à rebours pour les évènements que vous ajoutez "
 "souvent, et pour ceux que vous attendez avec impatience."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:174
+#: data/io.github.taara_apps.Din.metainfo.xml.in:177
 msgid ""
 "Hard to lose anything: a backup every day, restored in two clicks, and "
 "Recently Deleted for 30 days."
@@ -5897,7 +5930,7 @@ msgstr ""
 "Difficile de perdre quoi que ce soit : une sauvegarde chaque jour, restaurée "
 "en deux clics, et Supprimés récemment pendant 30 jours."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:175
+#: data/io.github.taara_apps.Din.metainfo.xml.in:178
 msgid ""
 "More about your days: tasks with steps and reminders, working hours, "
 "holidays of 250 countries, and Hijri, Hebrew or Chinese dates beside the "
@@ -5907,13 +5940,13 @@ msgstr ""
 "rappels, les heures de travail, les jours fériés de 250 pays, et les dates "
 "hégiriennes, hébraïques ou chinoises à côté des dates habituelles."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:176
+#: data/io.github.taara_apps.Din.metainfo.xml.in:179
 msgid "Quick Add understands more, and marks what it understood as you type."
 msgstr ""
 "L’ajout rapide comprend plus de choses, et marque ce qu’il a compris pendant "
 "la saisie."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:177
+#: data/io.github.taara_apps.Din.metainfo.xml.in:180
 msgid ""
 "On touchscreens, tap an event to pick it up, and hold another to bring it "
 "along."
@@ -5921,28 +5954,28 @@ msgstr ""
 "Sur les écrans tactiles, touchez un évènement pour le prendre, et maintenez-"
 "en un autre pour l’emporter aussi."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:178
+#: data/io.github.taara_apps.Din.metainfo.xml.in:181
 msgid "An RPM and a deb beside the Flatpak, for Fedora, Ubuntu and Debian."
 msgstr "Un RPM et un deb en plus du Flatpak, pour Fedora, Ubuntu et Debian."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:179
+#: data/io.github.taara_apps.Din.metainfo.xml.in:182
 msgid "The Flatpak has its translations again. French was missing from 1.0.0."
 msgstr ""
 "Le Flatpak a retrouvé ses traductions. Le français manquait dans la version "
 "1.0.0."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:186
+#: data/io.github.taara_apps.Din.metainfo.xml.in:189
 msgid "The first release of Din 2.0."
 msgstr "La première version de Din 2.0."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:192
+#: data/io.github.taara_apps.Din.metainfo.xml.in:195
 msgid ""
 "Din 1.0 keeps your calendars safe on your computer and fits right into GNOME."
 msgstr ""
 "Din 1.0 garde vos agendas en sécurité sur votre ordinateur et s’intègre "
 "parfaitement à GNOME."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:194
+#: data/io.github.taara_apps.Din.metainfo.xml.in:197
 msgid ""
 "Calendars on your computer are plain iCalendar files that Din writes safely, "
 "keeping a backup of each one’s previous version. Your existing calendars are "
@@ -5952,7 +5985,7 @@ msgstr ""
 "écrit avec soin, en gardant une sauvegarde de la version précédente de "
 "chacun. Vos agendas existants sont transférés tout seuls."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:195
+#: data/io.github.taara_apps.Din.metainfo.xml.in:198
 msgid ""
 "They show in GNOME Calendar and the top bar, and GNOME reminds you of your "
 "events even while Din is closed."
@@ -5960,24 +5993,24 @@ msgstr ""
 "Ils s’affichent dans GNOME Agenda et la barre supérieure, et GNOME vous "
 "rappelle vos évènements même quand Din est fermé."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:196
+#: data/io.github.taara_apps.Din.metainfo.xml.in:199
 msgid "Click an event to see its details at a glance."
 msgstr "Cliquez sur un évènement pour voir ses détails d’un coup d’œil."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:197
+#: data/io.github.taara_apps.Din.metainfo.xml.in:200
 msgid ""
 "Repeating events are set on their own page, described in a plain sentence."
 msgstr ""
 "Les évènements récurrents se règlent sur leur propre page, décrits par une "
 "phrase simple."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:198
+#: data/io.github.taara_apps.Din.metainfo.xml.in:201
 msgid "Show your calendar in any time zone, for working with a team abroad."
 msgstr ""
 "Affichez votre agenda dans n’importe quel fuseau horaire, pour travailler "
 "avec une équipe à l’étranger."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:199
+#: data/io.github.taara_apps.Din.metainfo.xml.in:202
 msgid ""
 "Imports can be undone, big ones show their progress, and you can drop "
 "calendar files on the window."
@@ -5985,7 +6018,7 @@ msgstr ""
 "Les importations peuvent être annulées, les plus grosses affichent leur "
 "progression, et vous pouvez déposer des fichiers d’agenda sur la fenêtre."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:200
+#: data/io.github.taara_apps.Din.metainfo.xml.in:203
 msgid ""
 "Dates follow your region, the window works down to phone size, and screen "
 "readers hear each event’s day and calendar."
@@ -5994,13 +6027,13 @@ msgstr ""
 "téléphone, et les lecteurs d’écran annoncent le jour et l’agenda de chaque "
 "évènement."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:201
+#: data/io.github.taara_apps.Din.metainfo.xml.in:204
 msgid "Weather and place lookups stay off until you turn them on."
 msgstr ""
 "La recherche de la météo et des lieux reste désactivée tant que vous ne "
 "l’activez pas."
 
-#: data/io.github.taara_apps.Din.metainfo.xml.in:207
+#: data/io.github.taara_apps.Din.metainfo.xml.in:210
 msgid "The first release of Din, part of the Taara family of apps."
 msgstr "La première version de Din, dans la famille d’applications Taara."
 
