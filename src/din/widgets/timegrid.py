@@ -102,7 +102,9 @@ class TimeGridView(Gtk.Box):
         name = _("Day") if kind == "day" else _("Week")
         self.header = _Header(host, self, _("{view}, all-day events").format(view=name))
         self.grid = _Grid(host, self, name)
-        self.scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        self.scroller = Gtk.ScrolledWindow(
+            hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, css_classes=["hours"]
+        )
         self.scroller.set_child(self.grid)
         # Full height when there's room; on very short windows the all-day events
         # scroll, so the hours stay visible down to 360x294.

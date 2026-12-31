@@ -240,3 +240,16 @@ def test_the_page_turns(din):
     stack.set_visible_child_name("month")
     assert turner._old is not None and turner._direction == 0
     din.wait(lambda: turner._old is None, 4)
+
+
+@pytest.mark.parametrize("view", ["day", "week", "month", "agenda"])
+def test_the_smallest_window_shows_it_whole(din, view, request):
+    before = din.window.get_default_size()
+    request.addfinalizer(lambda: din.window.set_default_size(*before))
+    din.window.set_default_size(360, 294)
+    din.window.stack.set_visible_child_name(view)
+    for _n in range(3):
+        din.add("Fair", datetime.combine(date.today(), time()), 24 * 60, all_day=True)
+    din.pause(0.5)
+    assert din.window.get_height() == 294
+    assert din.window.get_content().measure(Gtk.Orientation.VERTICAL, -1).minimum <= 294

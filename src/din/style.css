@@ -62,6 +62,8 @@ button.circular > image { -gtk-icon-size: 18px; }
 toolbarview.content-pane > .bottom-bar .collapse-spacing { padding-top: 0; padding-bottom: 0; }
 .calendar-bar, viewswitcherbar { border-top: 1px solid var(--taara-separator); }
 .period-bar { min-height: 56px; padding: 0 12px 0 24px; }
+/* A scrollbar is never shorter than its handle: 40px is too much in the smallest window. */
+.hours > scrollbar.vertical > range > trough > slider { min-height: 30px; }
 toggle-group > toggle { font-weight: 400; }
 toggle-group > toggle:checked { font-weight: 600; }
 toggle-group > separator { opacity: 0; }
